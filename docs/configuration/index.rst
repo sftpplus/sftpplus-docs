@@ -135,3 +135,4 @@ The sub-sections below will guide you through the initial server setup, includin
     lets-encrypt
     sqlite
     geoip-database
+    geoip-country-codes

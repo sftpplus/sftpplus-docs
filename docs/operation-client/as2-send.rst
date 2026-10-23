@@ -97,6 +97,25 @@ This means that even when you are sending unsigned payload or requested unsigned
 you will still need to configure a value for the `as2_signature_algorithm` configuration option.
 
 
+Archiving MDN receipts
+----------------------
+
+When a transfer to an AS2 destination has archiving enabled,
+SFTPPlus also archives the received MDN beside the transferred file.
+The transfer's `archive_success_path` and `archive_failure_path` options select the archive folder according to the transfer outcome.
+
+The receipt uses the archived file's full name with `.mdn` appended.
+For example, an archived file named `invoice.2026-10-14-10-30-00-000000-123.edi`
+has a receipt named `invoice.2026-10-14-10-30-00-000000-123.edi.mdn`.
+Both files use the same archive folder and timestamp.
+
+When an upload is retried, the archive contains the receipt from the final upload attempt.
+No `.mdn` file is created if MDN receipts are disabled or no response is received,
+including when an asynchronous MDN times out.
+
+See :doc:`the transfer configuration reference </transfer/transfers>` for archive locations, filenames, and retention settings.
+
+
 Asynchronous MDN
 ----------------
 

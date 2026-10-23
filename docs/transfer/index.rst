@@ -32,6 +32,36 @@ which describes the configuration options for all the available transfer protoco
         This vast sub-section will guide you through SFTPPlus transfers,
         from their implementation, and capabilities to the configuration settings available for each transfer type.
 
+    .. grid-item-card:: :octicon:`book` Source monitoring
+        :link-type: doc
+        :link: ./source-monitoring
+
+        Configure source polling, file stability, and batch transfers.
+
+    .. grid-item-card:: :octicon:`book` Destination path conversion
+        :link-type: doc
+        :link: ./path-conversion
+
+        Change destination file names and paths or configure a fallback folder.
+
+    .. grid-item-card:: :octicon:`book` Source content conversion
+        :link-type: doc
+        :link: ./content-conversion
+
+        Convert text encodings while transferring files.
+
+    .. grid-item-card:: :octicon:`terminal` External commands
+        :link-type: doc
+        :link: ./external-commands
+
+        Run local scripts or destination commands before and after transfers.
+
+    .. grid-item-card:: :octicon:`book` File archiving
+        :link-type: doc
+        :link: ./archiving
+
+        Keep archive copies locally or remotely and automatically delete old files.
+
     .. grid-item-card:: :octicon:`book` Transfers scheduling
         :link-type: doc
         :link: ./transfer-scheduling
@@ -62,6 +92,11 @@ which describes the configuration options for all the available transfer protoco
 
     transfers
     operation
+    source-monitoring
+    content-conversion
+    path-conversion
+    external-commands
+    archiving
     transfer-scheduling
     filesystem-access
     client-shell

@@ -667,11 +667,45 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 40046
 ^^^^^
 
-:Message: Successful AS2 receive ID "%(message_id)s" at "%(real_path)s" from "%(as2_from)s" to "%(as2_to)s". MDN: %(mdn_info)s. Signed: %(signature)s %(digest)s. Encrypted: %(encryption)s. Compressed: %(is_compressed)s.
+:Message: Successful AS2 receive ID "%(message_id)s" at "%(real_path)s" from "%(as2_from)s" to "%(as2_to)s". MDN: %(mdn_info)s. Signed: %(signature)s %(digest)s. Encrypted: %(encryption)s. Decryption certificate: %(decryption_certificate_identifier)s. Compressed: %(is_compressed)s. Signature certificate: %(signature_certificate_identifier)s.
 :Groups: authenticated, success, file-operation, http
 :Log level: `info`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :decryption_certificate_identifier: Vault identifier of the certificate used to decrypt the file, or empty if not encrypted.
+
+
+  :digest: Base64-encoded digest of the received content.
+
+
+  :encryption: Encryption algorithm, if the file is encrypted.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
+  :signature_certificate_identifier: Vault identifier of the certificate used to verify the signature, or empty if not verified.
+
+
 
 
 
@@ -683,6 +717,37 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `warn`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :details: Reason the AS2 receive failed.
+
+
+  :digest: Base64-encoded digest of the received content.
+
+
+  :encryption: Encryption algorithm, if the file is encrypted.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 
@@ -694,6 +759,34 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `warn`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :details: Reason the AS2 send could not start.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :is_encrypted: Whether the file content is encrypted.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 
@@ -705,6 +798,34 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `warn`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :details: Reason the AS2 send failed.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :is_encrypted: Whether the file content is encrypted.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 
@@ -716,6 +837,31 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `trace`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :is_encrypted: Whether the file content is encrypted.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 
@@ -727,6 +873,31 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `info`
 :From version: 4.5.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :is_encrypted: Whether the file content is encrypted.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 
@@ -738,6 +909,37 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Log level: `warn`
 :From version: 4.9.0
 :Description: None
+:Data:
+  :as2_from: AS2 identifier of the sender.
+
+
+  :as2_to: AS2 identifier of the recipient.
+
+
+  :details: Reason the asynchronous MDN send failed.
+
+
+  :digest: Base64-encoded digest of the received content.
+
+
+  :encryption: Encryption algorithm, if the file is encrypted.
+
+
+  :is_compressed: Whether the file content is compressed.
+
+
+  :mdn_info: Message disposition notification details.
+
+
+  :message_id: AS2 message identifier.
+
+
+  :real_path: Local path of the transferred file.
+
+
+  :signature: Signature algorithm or signature status.
+
+
 
 
 

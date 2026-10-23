@@ -15,41 +15,11 @@ are transferred between two locations or inside a location.
 For more information about how to implement secure file transfers,
 see the separate documentation page for :doc:`transfers operations</transfer/operation>`.
 
+For local scripts, destination commands, and the `execute_*` configuration options,
+see :doc:`external transfer commands </transfer/external-commands>`.
 
-Adding a new transfer via Web Manager
--------------------------------------
-
-A new location can be added or changed via Web Manager below.
-
-See below for an example of an initial configuration for a move transfer.
-
-..  image:: /static/gallery/gallery-add-transfer.png
-
-
-Adding a new transfer via text configuration
---------------------------------------------
-
-Adding a new transfer configuration is done by creating a new section
-inside the configuration file.
-The name of the section should be prefixed with ``transfers/`` and followed by
-the transfer's UUID.
-
-The transfer's UUID can be any unique string used to identify the transfer.
-Once defined, the UUID should not be changed.
-
-For more information about UUIDs, please see
-:doc:`the dedicated UUID documentation </configuration/introduction>`.
-
-For example, to add a new transfer configuration of type `monitor`
-called **Exported orders**::
-
-    [transfers/00feb81f-a99d-42f1-a86c-1562c3281bd9]
-    name = Exported orders
-    description = Nightly orders exported by the accounting application.
-    type = copy
-    source_path = path/to/exported_orders
-    recursive = y
-    destination_path = path/to/exported_orders
+For archive locations, file naming, and automatic cleanup,
+see :doc:`file archiving </transfer/archiving>`.
 
 
 enabled
@@ -393,300 +363,7 @@ batch_marker_path
     Leave it empty to not delay the transfer based on a marker/flag file path.
 
     For more details about defining a transfer with a file marker,
-    see the :doc:`transfer operation guide </transfer/operation>`.
-
-
-execute_timeout
----------------
-
-:Default value: 30
-:Optional: Yes
-:From version: 4.11.0
-:Values: * Number of seconds
-:Description:
-    This defines the time interval in seconds allowed for the execution
-    of external commands.
-    If the external command is still running after the configured duration,
-    it's automatically terminated with an error.
-
-    When defined with a value lower or equal to zero the default timeout
-    value is used.
-
-
-execute_before
---------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 2.7.0
-:Values:
-    * Path to local script or executable to call before a file is
-      transferred.
-    * Empty
-:Description:
-    The executable is called with the full path to the file that is about to
-    be transferred.
-
-    This should be configured only with the path and without any other command line arguments.
-    You can use a wrapping script/batch file to have the executable called with a set of default arguments or to call multiple executables.
-
-    The following environment variables are also set:
-
-    * `SOURCE_PATH` - is set to the source path of the processed file.
-
-    * ``DESTINATION_PATH`` - is set to the path on the destination for the file.
-      (Since: 3.20.0)
-
-    For batch transfers, only the first file from the batch is sent as an
-    argument.
-
-    The transfer continues only if the command's exit code is `0`.
-    This means that when the exit code is not `0`, the file is not transferred
-    (copied, moved, etc.), and no other actions are done for this transfer.
-
-    When the source location is remote and the destination is a local location
-    the command will be called with a path that does not exist yet, as this is
-    executed before the actual transfer takes place.
-
-    ..  note::
-        On Windows, executables located in Unicode paths and monitored Unicode
-        paths are not yet supported.
-
-    ..  note::
-        Remote-to-remote transfers are not supported.
-
-    Leave it empty to not execute any command before a transfer.
-
-
-execute_after_success
----------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 2.9.0
-:Values:
-    * Path to local script or executable to call after a file is
-      successfully transferred.
-    * Empty
-:Description:
-    Please see the description of the `execute_before` configuration option.
-
-    For batch transfers, the command is called with the path of the last
-    file from the batch.
-
-    The command is not called when `execute_before` fails.
-
-
-execute_after_failure
----------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 2.9.0
-:Values:
-    * Path to local script or executable to call after a file fails to be
-      transferred.
-    * Empty
-:Description:
-    Please see the description of the `execute_before` configuration option.
-
-    For batch transfers, the command is called with the path of the last
-    file from the batch.
-
-    This is called once, after all retries have been executed.
-    The command is not called if `execute_before` fails.
-
-
-execute_on_destination_before
------------------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 3.0.0
-:Values:
-    * List of commands to be executed in the destination location.
-    * Empty
-:Description:
-    Before starting the transfer of a file or a batch,
-    execute in the destination location the list of configured commands.
-
-    Each command should be defined on a separate line or delimited with a
-    semicolon (;).
-
-    You can use the following variables inside the commands:
-
-    * `{source.path}` - the full path on the source location
-    * `{source.name}` - the full file name on the source location
-    * `{destination.path}` - the full path on the destination location
-    * `{destination.name}` - the full file name on the destination location
-
-    The commands are executed using an embedded client-shell.
-    The shell is already connected to the destination location.
-    There is no need for an explicit *open* command.
-    For the list of supported commands, please check the
-    :doc:`client-shell documentation</transfer/client-shell>`.
-
-    Transfer continues only if commands are successful.
-    When one of the commands fails, the file is not transferred (copied /
-    moved / etc.), and no other actions are completed for this transfer.
-
-    ..  note:
-        In the case that you need to execute more commands in the remote location,
-        or you cannot implement your workflow using the available commands, contact us.
-
-
-execute_on_destination_after_success
-------------------------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 3.0.0
-:Values:
-    * List of commands to be executed in the destination location.
-    * Empty
-:Description:
-    See description of the `execute_on_destination_before` configuration
-    option.
-
-    The commands are executed if the file or the batch has been successfully transferred.
-
-
-execute_on_destination_after_failure
-------------------------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 3.0.0
-:Values:
-    * List of commands to call after a file fails to be transferred.
-    * Empty
-:Description:
-    See description of the `execute_on_destination_before` configuration
-    option.
-
-    The commands are executed if the file or the batch transfer has failed.
-
-
-archive_location_uuid
----------------------
-
-:Default value: `DEFAULT-LOCAL-FILESYSTEM``
-:Optional: Yes
-:From version: 5.17.0
-:Values:
-    * UUID of a location that support write operations
-    * Empty
-:Description:
-    Location used to store the archived files.
-
-    When left `empty`, it will use the default local filesystem.
-
-
-archive_success_path
---------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 3.0.0
-:Values:
-    * Path.
-    * Empty
-:Description:
-    Path to a folder used to keep a copy of successfully transferred files.
-
-    The configured path is based on the location configured via `archive_location_uuid`.
-
-    The archiving is done by transferring the source file again to the archive location.
-    The file is archived with the same content as the one used to transfer to the destination.
-    The archived content might differ from the source content when the transfer is configured with content transformations.
-
-    ..  note::
-        The archiving is not done using the `move` operation as many servers don't support the rename/move operation.
-        For example, cloud-native storage protocols like Azure BLOB or Amazon S3 don't support rename/move operations.
-        The users might not have permissions to perform a rename.
-
-    To disable archiving, leave this option empty.
-
-    To prevent overwriting previous files, new files are copied to the archive
-    folder with timestamps inserted in their names.
-
-    Timestamps are inserted before file extensions.
-    When a file has no extension, the timestamp is appended to the file name as
-    an extension.
-
-    Timestamps have the following format::
-
-        .YEAR-MONTH-DAY-HOUR-MINUTES-SECONDS-MILLISECONDS-RANDOM
-
-    A file named ``README.rst`` will be archived as
-    ``README.2014-12-03-13-00-57-967636-036.rst``, while a file named
-    ``README`` is ``README.2014-12-03-13-00-57-967636-036``.
-
-
-archive_failure_path
---------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 3.0.0
-:Values:
-    * Path
-    * Empty
-:Description:
-    Path to the local folder in the local file system used to keep a copy of unsuccessful started file transfers.
-
-    ..  note::
-        This is only supported when the source location is a local filesystem.
-        If the source is a remote location and the transfers fails,
-        there is no file content to archive.
-
-    To disable archiving on failure, leave this option empty.
-
-    When `execute_before` or `execute_on_destination_before` commands fail,
-    the file transfer is not considered started, and the archiving stage is
-    not executed.
-
-    To prevent overwriting previous files, new files are copied to the archive
-    folder with timestamps inserted in their names.
-    See `archive_success_path` for more details about the timestamp format.
-
-
-archive_format
---------------
-
-:Default value: `timestamp-always`
-:Optional: Yes
-:From version: 4.0.0
-:Values:
-    * `timestamp-always`
-    * `exact`
-:Description:
-    This configuration defines the way archive files are created.
-
-    `timestamp-always` will archive all files using a timestamp.
-    It will mirror the directory structure from the source folder.
-
-    `exact` will store the files using the same name and will mirror the directory structure from the source folder.
-    If a file with the same name already exists, the new file is archived with a timestamp.
-
-
-archive_retention_period
-------------------------
-
-:Default value: `0`
-:Optional: Yes
-:From version: 3.51.0
-:Values:
-    * Number of days.
-    * `0`
-:Description:
-    Number of days after which older archived files for a transfer are
-    automatically removed.
-
-    SFTPPlus will check for old achieved files when the transfer
-    starts and twice per day.
-
-    Leave it to `0` to keep all the files.
+    see :doc:`source monitoring </transfer/source-monitoring>`.
 
 
 retry_count
@@ -890,7 +567,7 @@ destination_path_actions
       source. This action has no parameters.
 
     For more details and examples on the available actions,
-    see :doc:`the client-side file transfer usage guide. </transfer/operation>`
+    see :doc:`destination path conversion </transfer/path-conversion>`.
 
 
 destination_content_actions
@@ -898,49 +575,16 @@ destination_content_actions
 
 :Default value: Empty
 :Optional: Yes
-:Values: * ``path-match-expression, transformation, parameter``
+:Values: * `path-match-expression, transformation, parameter`
          * List of rules, separated by newlines.
 :From version: 4.31.0
 :Description:
+    Configures content conversion during a file transfer.
+    The source content is unchanged.
+    Leave empty to transfer files without conversion.
 
-    This is used to configure the operation to be applied to transferred data
-    during file transfer.
-    The data is converted on-the-fly, the source file is kept as it is.
-
-    This is a comma-separated configuration value.
-
-    The first value is a path-matching expression,
-    used to select the files to apply the content transformation to.
-
-    The second value is the type of transformation to apply.
-
-    The third value is the parameter/option for the transformation action.
-
-    The supported actions are:
-
-    * `encoding` - This can be used for text files to change the character set encoding.
-    * `no-action` - Keeps the original content from the source.
-      This action has no parameters.
-
-    The supported `encoding` conversions parameters are:
-
-    * `utf-16-to-ascii` - For UTF-16 to ASCII conversion
-    * `ascii-to-utf-16` - UTF-16 is created with Little Endian BOM
-    * `utf-16-to-utf-8` - For UTF-16 to UTF-8 conversion
-    * `utf-8-to-utf-16` - UTF-16 is created with Little Endian BOM
-    * `utf-8-to-iso-8859-15` - ISO-8859-15 also known as latin-9
-    * `iso-8859-15-to-utf-8` - Any file can be valid iso-8859-15. This is why
-      SFTPPlus can't detect invalid iso-8859-15 files.
-
-    When source file is UTF-16 without byte order mark (BOM),
-    the file is handled as little endian.
-
-    For example, to convert any .txt file, you can use::
-
-        destination_content_actions = *.txt, encoding, utf-16-to-ascii`
-
-    For more details and examples on the available actions,
-    see :doc:`the client-side file transfer usage guide. </transfer/operation>`
+    For supported conversions, rule syntax, and examples,
+    see :doc:`source content conversion </transfer/content-conversion>`.
 
 
 destination_fallback_path
@@ -966,4 +610,4 @@ destination_fallback_path
     This is designed to be used together with `destination_path_actions`,
     when the destination path is dynamic.
 
-    See also the :doc:`transfer operation guide</transfer/operation>`.
+    See also :doc:`destination path conversion </transfer/path-conversion>`.

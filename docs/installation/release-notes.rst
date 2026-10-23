@@ -18,6 +18,94 @@ Release notes for earlier major versions are available below.
 
 .. release-notes-start
 
+Version 6.2.1, 2026-10-23
+-------------------------
+
+
+Security Fixes
+^^^^^^^^^^^^^^
+
+* SFTPPlus's bundled Mozilla Root CAs no longer include emSign ECC Root CA - G3, following the compromise of intermediate certificate authority keys.
+  [client-side][https] [#7731]
+
+
+New Features
+^^^^^^^^^^^^
+
+* AS2 receive audit logs now identify the trusted certificate used to verify
+  a file signature and the private certificate used to decrypt a file by
+  their vault identifiers.
+  [server-side][as2] [#5384]
+* AS2 MDN validation now accepts double quotes around MIC algorithm names,
+  improving compatibility with AS2 partners that return this format.
+  [client-side][as2] [#5591]
+* The Web Manager now provides a guided table for source IP filtering in
+  accounts, groups, administrators, roles, security policies, and cluster pools.
+  Rules are validated before they are added, and CIDR values are automatically
+  converted to network addresses.
+  Source IP rules in account, group, administrator, and role summaries are now
+  displayed on separate lines.
+  [manager] [#5729]
+* Successful AS2 responses now consistently return HTTP 200 to improve
+  compatibility with other AS2 implementations.
+  The previous HTTP 201 response was also correct, but some implementations
+  did not accept it.
+  [server-side][as2] [#6482-1]
+* AS2 transfers now archive received MDN receipts alongside files in the success
+  or failure archive.
+  [client-side][server-side][as2] [#6482]
+* The Web Manager now provides separate fields for the login information link,
+  title, and message.
+  [manager] [#6853]
+* The third-generation Web Client now displays files and folders in a table,
+  with folder navigation, breadcrumbs, and light and dark themes.
+
+  Expired sessions return to login without a browser authentication prompt.
+  Missing paths display an error in the third-generation interface.
+  Signing in after opening a direct link returns to the requested path.
+  Browser links use paths from the site root; older `/home/` links redirect
+  to the new addresses.
+  [server-side][https] [#7043]
+* Source IP filters now accept country codes and autonomous system numbers.
+  Administrators can update the GeoIP database and inspect its entries using
+  new administrative commands.
+  [server-side][client-side] [#7582]
+* Transfers can now convert UTF-16 and ISO-8859-15 text files to UTF-8 with a
+  byte order mark (BOM).
+  [client-side] [#7720]
+* HTTP-pull locations now include configured headers in authentication requests.
+  You can set a separate authentication path on the same server and choose
+  the HTTP method when needed.
+  [client-side][http] [#7754]
+
+
+Defect Fixes
+^^^^^^^^^^^^
+
+* Web Client and Web Manager services on different ports of the same hostname
+  can now be used at the same time without disrupting each other's sessions.
+  [server-side][https][manager] [#5299]
+* AS2 transfers now accept signed files when the requested receipt signature
+  uses a different digest algorithm from the file signature.
+  [server-side][as2] [#5364]
+* Certificate vault identifiers now change when a certificate is renewed
+  with the same public key, making audit records distinguish each certificate.
+  [server-side][vault] [#5384]
+* The Web Manager clears the restart warning when a component fails to restart.
+  [manager] [#5505]
+* AS2 transfers requiring a private certificate are now rejected with a clear
+  server log message when no certificate is configured, instead of failing with
+  an internal server error.
+  [server-side][as2] [#5583]
+* Concurrent AS2 uploads with the same filename no longer interfere with each
+  other. The last upload to finish replaces the destination file.
+  [server-side][as2] [#6082]
+* AS2 transfers now support sending empty files.
+  [client-side][server-side][as2] [#6482]
+* Transfers converting text to UTF-16 now write the byte order mark only once
+  at the start of the destination file.
+  [client-side] [#7720]
+
 
 Version 6.1.2, 2026-10-13
 -------------------------

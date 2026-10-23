@@ -66,10 +66,6 @@ audit events and SSH key change detection.
 New Features
 ^^^^^^^^^^^^
 
-* Administrators can configure additional trusted certificate authorities for
-  Entra ID, Google Identity, Okta OIDC, Azure Storage, Exchange Online, and
-  SharePoint Online connections.
-  [server-side][client-side][https] [#7520]
 * Date and time placeholders now expose separate values,
   such as the year, month, day, hour, minute, and second.
   [event-handler][client-side] [#7530]
@@ -92,7 +88,7 @@ Defect Fixes
 * The node synchronization resource will now always start and will
   continuously retry to connect to the controller.
   [manager] [#7540]
-* The Web Manager will not notify that a restart is required when the
+* The Web Manager will now notify that a restart is required when the
   `client_forwarded_header` option is changed.
   [manager] [#7543]
 * The node synchronization resource now correctly handle SSH key changes.
@@ -236,7 +232,7 @@ Deprecations and Removals
   [client-side][ftp][ftps] [#7486]
 * The group configuration option `ldap_association` was renamed to
   `external_groups_association`.
-  Existing configurations are migrated automatically. [#7491]
+  Existing configurations are migrated automatically. [server-side][#7491]
 
 
 Version 5.24.0, 2026-06-05

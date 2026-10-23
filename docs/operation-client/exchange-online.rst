@@ -21,6 +21,9 @@ SFTPPlus will connect to the Exchange Online server using the MS Graph HTTPS API
 
 The authentication to MS Graph is done via the Entra ID OAuth2 HTTPS method.
 
+Azure Workload Identity is also supported.
+See :ref:`Azure Workload Identity <azure-workload-identity>`.
+
 SFTPPlus can handle the attachments from personal user mailboxes or shared mailboxes.
 
 

@@ -16,7 +16,7 @@ The download is stored in a file.
 
 In the simplest form, this allows to perform an `HTTP GET` request on any URL and store the result into a file.
 
-The location can also pull the content of a remote URL, using a `POST`` or a `PUT` request.
+The location can also pull the content of a remote URL, using a `POST` or a `PUT` request.
 The request can be made with an empty request body, or with a configured content body.
 The request can also be made using a set of configurable headers.
 
@@ -26,7 +26,8 @@ The local file acts as the "seed" for the destination file.
 
 This location is designed for remote HTTP servers that don't provide a way to get the list of available files,
 and don't have any means to get the attribute of a file, before a download request.
-This is why the `source_path` and `source_filter` configuration options are ignored when used for an `http-pull` source location.
+When `request_body` is not `seed-file`, the `source_path` and `source_filter` configuration options are ignored.
+With `seed-file`, they select the local files used as request bodies.
 
 For standard HTTP based file transfer protocol, SFTPPlus provides dedicated locations,
 such as the WebDav/SharePoint or the Azure Files location.
@@ -56,6 +57,8 @@ url
         url = https://files.example.com/path/to/resource
 
     When this is defined as an `http://` URL, the TLS/SSL configuration options are ignored.
+
+    The authentication request also uses this URL unless `probe_path` is configured.
 
 
 username
@@ -102,6 +105,42 @@ request_method
 
     When left empty, it will default to `GET`.
 
+    The authentication request uses `probe_method`, which defaults to `HEAD`.
+
+
+probe_path
+----------
+
+:Default value: Empty
+:Optional: Yes
+:Values: * URL-encoded path beginning with a single `/`, with an optional query string.
+:From version: 6.2.0
+:Description:
+    The path used for the authentication request before a file transfer.
+    The request uses the same scheme, hostname, port, and TLS configuration as `url`.
+
+    For example, `/health?check=auth` replaces the path and query string from `url`.
+    Full URLs, paths beginning with `//`, fragments, backslashes, and unencoded whitespace are not supported.
+
+    Leave empty to use the complete `url`, including its query string.
+    The file transfer request continues to use `url`.
+
+
+probe_method
+------------
+
+:Default value: `HEAD`
+:Optional: Yes
+:Values: * `HEAD`
+         * `GET`
+         * `POST`
+:From version: 6.2.0
+:Description:
+    The HTTP method used for the authentication request before a file transfer.
+
+    Leave empty to use `HEAD`.
+    The file transfer request continues to use `request_method`.
+
 
 request_body
 ------------
@@ -116,8 +155,11 @@ request_body
 
     Leave empty to send a request with an empty body.
 
-    When configured to `seed-file` it will make the request with having the body the content of a local file
-    detected in the `source_path` configuration of each transfer.
+    When configured to `seed-file`, the body of each file transfer request contains the local file
+    detected in the `source_path` configuration of the transfer.
+
+    An authentication request using `POST` sends a configured fixed body.
+    If the body is `seed-file`, the authentication request sends an empty body because the source file is not available yet.
 
     This configuration is ignored when `request_method` is configured with the `GET` option.
 
@@ -131,7 +173,8 @@ request_headers
          * Multiple headers, one header per line.
 :From version: 4.23.0
 :Description:
-    The list of headers used for the HTTP request to send to the remote server.
+    The list of headers sent to the remote server for both the authentication request
+    and the file transfer request.
 
     Leave empty to send a request without extra headers.
 
@@ -144,12 +187,11 @@ request_headers
             X-Stream-Type: reports
             Content-Type: application/octet-stream
 
-    The requests will always contain the following standard headers,
-    required for basic HTTP operations:
+    The requests also contain standard headers required for basic HTTP operations:
 
     * `Host`
-    * `User-Agent``
-    * `Content-Length`
+    * `User-Agent`
+    * `Content-Length` (when the request has a body)
     * `Authorization` (if authentication is enabled)
 
 
@@ -164,10 +206,10 @@ response_code
 :Description:
     The expected HTTP response code for a successful request.
 
-    This is used to detect a failed request and to trigger the retry mechanism.
+    This is used to detect a failed authentication or file transfer request and to trigger the retry mechanism.
 
     It can be configured to a fixed value like `200` or `201`.
-    It can also be configured to a matching expressing like `2*` or `200 | 201`,
+    It can also be configured to a matching expression like `2*` or `200 | 201`,
     for which in the first case it will match any code starting with `2`
     or for the second case,
     it will accept `200` or `201`.

@@ -512,47 +512,18 @@ source_ip_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 3.45.0
-:Values: * Source IP/CIDR access control rules (since 4.22.0)
+:Values: * IP address access control rules
+         * CIDR range access control rules
+         * Country code access control rules
+         * ASN access control rules
          * Empty
 
 :Description:
-    This option defines the access control rules based on which file transfer clients are allowed or denied authentication.
+    Restricts the source IP addresses from which this account can authenticate.
+    Leave empty to rely on the associated group filters.
+    A nonempty filter denies unmatched addresses; group association checks still apply.
 
-    Allowed IP/CIDR (IPv4 or IPv6) addresses are defined using access control rules, one rule per line.
-    All rules use this format: `ACTION IP-OR-CIDR`
-
-    `ACTION` is any of the following values:
-
-    * `allow` - allows access from IP or CIDR
-    * `deny` - denies access from IP or CIDR
-
-    `IP-OR-CIDR` is a single IP or a CIDR notation.
-    Hostnames and FQDNs are not supported.
-    To allow authentication from an IP range, define it using the Classless Inter-Domain Routing (CIDR) notation.
-
-    The rules are applied from top to bottom.
-    The first matching source IP/CIDR determines the action to be performed, either deny or allow authentication for the account.
-    The remaining rules are ignored for a matched source IP.
-    If the source IP/CIDR is not allowed by any configured rule, the access is denied.
-
-    Leave it empty to allow this account to be authenticated only based on the rules defined in the associated groups.
-
-    When configuring the account's filtering rules,
-    the explicit final `deny` everything rules are not needed.
-    The following two configuration options have the same result::
-
-        source_ip_filter =
-            allow 192.168.124.23
-            allow 10.2.2.23
-
-        source_ip_filter =
-            allow 192.168.124.23
-            allow 10.2.2.23
-            deny 0.0.0.0/0
-            deny ::/0
-
-    For examples on how to use the access control rules see the
-    :doc:`authentication </configuration-auth/authentication>` documentation page.
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, evaluation behavior, and examples.
 
 
 allow_certificate_authentication

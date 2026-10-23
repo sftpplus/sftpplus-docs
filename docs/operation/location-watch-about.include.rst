@@ -22,10 +22,10 @@ to be considered stable as defined by another option, `stable_interval`.
 
 The poll interval might drift.
 
-For example, with a value of ``72000`` and a transfer started at ``15:35``,
-the product might be busy at ``15:35``.
-In this case, the check is done only at ``15:36`` and the next check will be
-scheduled for ``17:36``.
+For example, with a value of `7200` and a transfer started at `15:35`,
+the product might be busy at `15:35`.
+In this case, the check is done only at `15:36` and the next check will be
+scheduled for `17:36`.
 
 
 Changing the file stable period settings
@@ -69,7 +69,7 @@ File age discovery
 The file age is determined based on the file's `modified` attribute.
 
 Some file copy tools provided by the operating system or 3rd party
-might preserver the file attribute during the copy operation.
+might preserve the file attribute during the copy operation.
 In this case, even if you make a new copy of a file, it will be
 observed as an old file by the SFTPPlus system.
 
@@ -77,5 +77,5 @@ Windows Explorer or command prompt tools will preserve the original modified
 date of the copied file.
 
 Linux and macOS tools will update the modified date of the copied files.
-The modified data is preserved only when the copy operation is done in
+The modified date is preserved only when the copy operation is done in
 `archive mode`.

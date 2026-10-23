@@ -11,6 +11,9 @@ SFTPPlus provides a command line utility for managing the product.
 
 The `admin-commands` utility is the main tool for administering SFTPPlus from the command line.
 
+Add `-q` or `--quiet` before or after any subcommand to suppress its output.
+In quiet mode, check the exit code instead: `0` means success and a nonzero value means failure.
+
 
 Validate server configuration
 -----------------------------
@@ -22,10 +25,21 @@ Invalid changes are not applied.
 These steps are only needed when the configuration file was changed using
 a text editor or external tools.
 
-To validate the server configuration, use the following command::
+To validate the server configuration, use the command for your platform:
 
-    $ ./bin/admin-commands.sh validate (on Unix-like systems)
-    CMD> admin-commands.bat validate (on Windows)
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh validate
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat validate
 
 After the command is executed, it will list whether the configuration is valid or not on standard output.
 
@@ -46,24 +60,65 @@ After the command is executed, it will list the encrypted password.
 This can be copied inside the configuration file.
 
 To generate a password in `non-interactive` mode using the default
-hashing function::
+hashing function:
 
-    ./bin/admin-commands.sh generate-password NEW_PASSWORD
-    NEW_ENCRYPTED_PASSWORD_HERE
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-password NEW_PASSWORD
+         NEW_ENCRYPTED_PASSWORD_HERE
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-password NEW_PASSWORD
+         NEW_ENCRYPTED_PASSWORD_HERE
 
 You can specify a certain password hashing function.
-In this example, the password is hashed using PBKDF2-SHA512::
+In this example, the password is hashed using PBKDF2-SHA512:
 
-    ./bin/admin-commands.sh generate-password NEW-PASS --format=pbkdf2-sha512
-    NEW_ENCRYPTED_PASSWORD_HERE
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-password NEW-PASS --format=pbkdf2-sha512
+         NEW_ENCRYPTED_PASSWORD_HERE
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-password NEW-PASS --format=pbkdf2-sha512
+         NEW_ENCRYPTED_PASSWORD_HERE
 
 When generating a password in `interactive` mode, the command will ask
-for the new password and confirmation for it::
+for the new password and confirmation for it:
 
-    ./bin/admin-commands.sh generate-password
-    Enter password (not echoed)  :
-    Confirm password (not echoed):
-    NEW_ENCRYPTED_PASSWORD_HERE
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-password
+         Enter password (not echoed)  :
+         Confirm password (not echoed):
+         NEW_ENCRYPTED_PASSWORD_HERE
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-password
+         Enter password (not echoed)  :
+         Confirm password (not echoed):
+         NEW_ENCRYPTED_PASSWORD_HERE
 
 ..  note::
     The entered password will not be printed / echoed to the standard output.
@@ -85,13 +140,29 @@ for the new password and confirmation for it::
 Generating SSH keys
 -------------------
 
-To generate an SSH key pair use the following command::
+To generate an SSH key pair, use the command for your platform:
 
-    ./bin/admin-commands.sh \
-        generate-ssh-key \
-        --key-type=rsa \
-        --key-file=KEY_FILENAME \
-        --key-comment=COMMENT
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh \
+             generate-ssh-key \
+             --key-type=rsa \
+             --key-file=KEY_FILENAME \
+             --key-comment=COMMENT
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat ^
+             generate-ssh-key ^
+             --key-type=rsa ^
+             --key-file=KEY_FILENAME ^
+             --key-comment=COMMENT
 
 You can replace `rsa` with `dsa` to generate a DSA key pair.
 
@@ -104,23 +175,53 @@ Keys can be exchanged between SFTPPlus and an OpenSSH Server without
 requiring any additional conversion steps.
 
 Use the included help command to see all the options available for creating a
-new SSH key::
+new SSH key:
 
-    ./bin/admin-commands.sh generate-ssh-key --help
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-ssh-key --help
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-ssh-key --help
 
 
 Generating PGP keys
 -------------------
 
-To generate a PGP key pair, use the following command::
+To generate a PGP key pair, use the command for your platform:
 
-    ./bin/admin-commands.sh \
-        generate-pgp-key \
-        --key-type=rsa \
-        --key-file=KEY_FILENAME \
-        --key-comment='Test PGP key' \
-        --email=your.name@example.com \
-        --name='Your Name'
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh \
+             generate-pgp-key \
+             --key-type=rsa \
+             --key-file=KEY_FILENAME \
+             --key-comment='Test PGP key' \
+             --email=your.name@example.com \
+             --name='Your Name'
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat ^
+             generate-pgp-key ^
+             --key-type=rsa ^
+             --key-file=KEY_FILENAME ^
+             --key-comment="Test PGP key" ^
+             --email=your.name@example.com ^
+             --name="Your Name"
 
 You can replace `rsa` with `dsa` to generate a DSA key pair.
 
@@ -130,22 +231,50 @@ This will generate the following files:
  * ``KEY_FILENAME.pub``, containing the public part of the new PGP key pair.
 
 Use the included help command to see all options available for creating a
-new PGP key::
+new PGP key:
 
-    ./bin/admin-commands.sh generate-pgp-key --help
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-pgp-key --help
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-pgp-key --help
 
 
 Generating Self-Signed Certificates
 -----------------------------------
 
 To generate a new self-signed certificate for DNS name `localhost`
-from the command line, use the following command::
+from the command line, use the command for your platform:
 
-    $ ./bin/admin-commands.sh generate-self-signed \
-        --common-name=localhost \
-        --alternative-name=DNS:localhost,IP:127.0.0.1 \
-        --key-size=3072 \
-        --sign-algorithm=sha256
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-self-signed \
+             --common-name=localhost \
+             --alternative-name=DNS:localhost,IP:127.0.0.1 \
+             --key-size=3072 \
+             --sign-algorithm=sha256
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-self-signed ^
+             --common-name=localhost ^
+             --alternative-name=DNS:localhost,IP:127.0.0.1 ^
+             --key-size=3072 ^
+             --sign-algorithm=sha256
 
 The certificate and the private key are then generated on the standard
 output.
@@ -155,9 +284,21 @@ file.
 The generated certificate is valid for 10 years.
 
 There are multiple options available to generate self-signed certificates,
-including specifying the X.509 basic constraints or the X.509 key usage::
+including specifying the X.509 basic constraints or the X.509 key usage:
 
-    $ ./bin/admin-commands.sh generate-self-signed --help
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-self-signed --help
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-self-signed --help
 
 
 Generating SSL keys and Certificate Signing Requests
@@ -166,22 +307,47 @@ Generating SSL keys and Certificate Signing Requests
 Before you can order an SSL Certificate from any provider, you must first
 generate a CSR (Certificate Signing Request) for your server.
 
-To generate a new SSL key and an associated certificate signing request::
+To generate a new SSL key and an associated certificate signing request:
 
-    ./bin/admin-commands.sh \
-        generate-csr \
-        --common-name=fs.domain.tld \
-        --key-size=3072 \
-        --key-file=KEY_FILENAME.key \
-        --alternative-name="IP:192.168.7.1,DNS:www.fs.domain.tld" \
-        --email="admin@domain.tld" \
-        --constraints="CA:FALSE" \
-        --key-usage="critical:server-authentication" \
-        --organization=ACME \
-        --organization-unit="ACME IT Services" \
-        --locality=London \
-        --state=England \
-        --country=GB
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh \
+             generate-csr \
+             --common-name=fs.domain.tld \
+             --key-size=3072 \
+             --key-file=KEY_FILENAME.key \
+             --alternative-name="IP:192.168.7.1,DNS:www.fs.domain.tld" \
+             --email="admin@domain.tld" \
+             --constraints="CA:FALSE" \
+             --key-usage="critical:server-authentication" \
+             --organization=ACME \
+             --organization-unit="ACME IT Services" \
+             --locality=London \
+             --state=England \
+             --country=GB
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat ^
+             generate-csr ^
+             --common-name=fs.domain.tld ^
+             --key-size=3072 ^
+             --key-file=KEY_FILENAME.key ^
+             --alternative-name="IP:192.168.7.1,DNS:www.fs.domain.tld" ^
+             --email="admin@domain.tld" ^
+             --constraints="CA:FALSE" ^
+             --key-usage="critical:server-authentication" ^
+             --organization=ACME ^
+             --organization-unit="ACME IT Services" ^
+             --locality=London ^
+             --state=England ^
+             --country=GB
 
 ..  note::
     On Windows, you should quote values with spaces using **double quotes**.
@@ -238,10 +404,21 @@ IPv6 format.
 Generating UUID
 ---------------
 
-To generate a version 4 UUID, use the following command::
+To generate a version 4 UUID, use the command for your platform:
 
-    ./bin/admin-commands.sh generate-uuid (on Unix-like systems)
-    CMD> admin-commands.bat generate-uuid (on Windows)
+.. tab-set::
+
+   .. tab-item:: Linux/macOS
+
+      .. code-block:: text
+
+         ./bin/admin-commands.sh generate-uuid
+
+   .. tab-item:: Windows
+
+      .. code-block:: text
+
+         admin-commands.bat generate-uuid
 
 After the command is executed, it will list the generated
 UUID in version 4 format on standard output.

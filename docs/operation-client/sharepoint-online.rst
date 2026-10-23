@@ -21,6 +21,9 @@ SFTPPlus will connect to the SharePoint Online server using the MS Graph HTTPS A
 
 The authentication to MS Graph is done via the Entra ID OAuth2 HTTPS method.
 
+Azure Workload Identity is also supported.
+See :ref:`Azure Workload Identity <azure-workload-identity>`.
+
 
 Paths configuration
 -------------------

@@ -22,13 +22,6 @@ cp docs/versions.js $DOCS_ROOT/docs/_static/
 cp extension/* $DOCS_ROOT/extension/
 cp -r build-py3/lib/python$PY_VER/site-packages/sftpplus_website/sphinx $DOCS_ROOT
 
-echo "Creating extensions for $DOCS_ROOT ..."
-mkdir -p $DOCS_ROOT/chevah/server/extension
-touch $DOCS_ROOT/chevah/__init__.py
-touch $DOCS_ROOT/chevah/server/__init__.py
-touch $DOCS_ROOT/chevah/server/extension/__init__.py
-cp chevah/server/extension/auth_ldap_noop.py $DOCS_ROOT/chevah/server/extension/
-
 cd $DOCS_ROOT
 rm -rf venv/lib/python$PY_VER/site-packages/chevah
 cp -r chevah venv/lib/python$PY_VER/site-packages/

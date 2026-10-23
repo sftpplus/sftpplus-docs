@@ -118,6 +118,10 @@ The corresponding management API attribute names are `signature_algorithm`,
 `signature_sha256_fingerprint`,
 and `public_key_sha256_fingerprint`.
 
+The **Identifier** for a certificate is its SHA-256 certificate fingerprint in uppercase hexadecimal.
+Certificates renewed with the same public key therefore have different identifiers.
+Entries that contain only a public key continue to use a key-derived identifier.
+
 You can also import trusted certificates from bundled PFX/P12/PKCS#12 files.
 When importing from a PFX/PKCS#12 file, you need to provide the password used to protect the file.
 

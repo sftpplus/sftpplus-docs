@@ -460,47 +460,19 @@ source_ip_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 3.45.0
-:Values: * Source IP/CIDR access control rules (since 4.22.0)
+:Values: * IP address access control rules
+         * CIDR range access control rules
+         * Country code access control rules
+         * ASN access control rules
          * Empty
 
 :Description:
-    This option defines the access control rules based on which groups are associated with an authenticated account.
+    Controls whether this group is associated with a login from a given source IP.
+    Leave empty to permit association from any source IP.
+    A nonempty filter excludes unmatched addresses from this group.
+    Authentication requires at least one group to remain associated.
 
-    ..  warning::
-        The account's access is blocked only when the account's source IP address is not allowed by any rule,
-        from any of the associated groups.
-
-        When an account is associated with multiple groups,
-        as long as the account source IP address is allowed by at least one of the associated groups,
-        the account is allowed to authenticate and gets access to the resources configured for the allowed groups only.
-        In this situation, when an account is not explicitly allowed by another one of its associated groups,
-        the account's access is not blocked.
-
-    Allowed IP/CIDR (IPv4 or IPv6) addresses are defined using access control rules, one rule per line.
-    All rules use this format: `ACTION IP-OR-CIDR`
-
-    `ACTION` is any of the following values:
-
-    * `allow` - allows association of this group for accounts connected from IP/CIDR source IP addresses.
-      If the connection source IP/CIDR is not matched, the group is not associated with the account.
-    * `deny` - denies group association from IP or CIDR
-
-    `IP-OR-CIDR` is a single IP or a CIDR notation.
-    Hostnames and FQDNs are not supported.
-    To allow authentication from an IP range, define it using the Classless Inter-Domain Routing (CIDR) notation.
-
-    The rules are applied from top to bottom.
-    The first matching source IP/CIDR determines the action to be performed, either allowing or denying associating the account to this group.
-    The remaining rules are ignored for a matched source IP/CIDR.
-
-    When, after checking all the access control rules,
-    an account is still not associated with any group,
-    the authentication request is rejected (login fails).
-
-    Leave it empty to not impose source IP/CIDR restrictions for the associated accounts.
-
-    For examples on how to use the access control rules see the
-    :doc:`authentication </configuration-auth/authentication>` documentation page.
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, evaluation behavior, and examples.
 
 
 allow_certificate_authentication

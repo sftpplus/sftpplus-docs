@@ -1,0 +1,17 @@
+{#-
+Country codes documented for the bundled GeoIP snapshot.
+-#}
+Country codes in the bundled GeoIP database
+===========================================
+
+The following country and territory codes occur in the bundled GeoIP
+database for this release. Use the two-letter code in a `source_ip_filter`
+rule. A custom database can contain a different set of codes.
+
+.. csv-table:: Country and territory codes
+   :header: "Code", "Country or territory name"
+   :widths: 1, 4
+
+{% for code, name in countries %}
+   "{{ code }}", "{{ name }}"
+{% endfor %}

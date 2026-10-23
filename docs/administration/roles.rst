@@ -98,32 +98,20 @@ source_ip_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 4.14.0
-:Values: * Source IP/CIDR access control rules (since 4.22.0)
+:Values: * IP address access control rules
+         * CIDR range access control rules
+         * Country code access control rules
+         * ASN access control rules
          * Empty
 
 :Description:
-    This option defines the access control rules based on which groups are associated with an authenticated account.
+    Acts as source IP activation for this role when an administrator signs in.
+    A matching `allow` rule activates the role for that administrator's login.
+    A matching `deny` rule, or no match in a nonempty filter, leaves the administrator unassociated with this role for that login.
+    Leave the filter empty to activate the role from any source IP.
+    Authentication requires at least one associated role to remain active.
 
-    ..  warning::
-        The role's access is blocked only when the role's source IP address is not allowed by any rule,
-        from any of the associated roles.
-
-    Allowed IP/CIDR (IPv4 or IPv6) addresses are defined using access control rules, one rule per line.
-    All rules use this format: `ACTION IP-OR-CIDR`
-
-    `ACTION` is any of the following values:
-
-    * `allow` - allows association of this role for accounts connected from IP/CIDR source IP addresses.
-    * `deny` - denies role association from IP or CIDR
-
-    Leave it empty to not impose source IP/CIDR restrictions for the associated administrators.
-
-    The role configuration option is similar to the group configuration.
-    For more details, see the
-    :doc:`group configuration </configuration-auth/groups>` documentation page.
-
-    For examples on how to use the access control rules see the
-    :doc:`authentication </configuration-auth/authentication>` documentation page.
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, evaluation behavior, and examples.
 
 
 permissions

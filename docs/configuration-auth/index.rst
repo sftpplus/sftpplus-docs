@@ -34,6 +34,12 @@ and how to configure them.
 
         Enforce password security, prevent brute-force attacks and restrict or allow access based on source IP address using security policies.
 
+    .. grid-item-card:: :octicon:`shield-check` Source IP filtering
+        :link-type: doc
+        :link: ./source-ip-filter
+
+        Control access by source address for accounts, groups, administrators, roles, security policies, and cluster pools.
+
     .. grid-item-card:: :octicon:`book` User authentication
         :link-type: doc
         :link: ./authentication
@@ -146,6 +152,7 @@ and how to configure them.
 
     introduction
     security-policy
+    source-ip-filter
     authentication
     authorization
     path-permissions

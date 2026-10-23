@@ -24,14 +24,14 @@ html_theme_options = {
 project = "SFTPPlus"
 copyright = "ProAtria Team"
 
-version = "6.1.2"
-release = "6.1.2"
+version = "6.2.1"
+release = "6.2.1"
 
 primary_domain = 'py'
 
 pdf_documents = [(
     'index',
-    'SFTPPlus-6.1.2',
+    'SFTPPlus-6.2.1',
     'SFTPPlus Documentation',
     'ProAtria Team',
     )]

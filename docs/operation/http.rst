@@ -357,6 +357,13 @@ Load balancer
 The HTTP/HTTPS services of SFTPPlus can be integrated in a
 load balancing solution.
 
+Installations using the same service configuration intentionally use the same session cookie name, even when they listen on different ports.
+They represent one logical service behind a load balancer.
+Browsers do not separate cookies by port, so direct access to both installations on the same hostname does not provide independent sessions.
+Use different service UUIDs if the installations need independent sessions.
+Each installation keeps its sessions in its own memory, so the load balancer must send a client's requests to the installation that created the session.
+A shared cookie name alone does not let a session move between installations.
+
 SFTPPlus requires no extra configuration
 when functioning behind a layer 4 TCP balancer or DNS load balancer.
 
@@ -378,7 +385,10 @@ AWS Application Load Balancer and Azure Application Gateway are examples of
 Layer 7 load balancers.
 
 For HTTP / Layer 7 load balancers,
-make sure the forwarded traffic has sticky sessions enabled.
+enable session affinity (sticky sessions) so a browser session stays on the installation that created it.
+For cookie-based affinity, a load balancer may set its own routing cookie, separate from the SFTPPlus session cookie `SESSION-<percent-encoded service UUID>`.
+There is no standard name for the load balancer's affinity cookie; use the name and configuration documented for your load balancer.
+If the load balancer supports affinity based on an application cookie, configure it with the exact SFTPPlus session cookie name for the service.
 
 When the HTTP/HTTP file transfer service is not configured for the
 load balancer, you will see `400 Possible CSRF` errors.

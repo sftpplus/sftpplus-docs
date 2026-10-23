@@ -98,13 +98,23 @@ source_ip_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 5.13.0
-:Values: * Source IP/CIDR access control rules
+:Values: * IP address access control rules
+         * CIDR range access control rules
+         * Country code access control rules
+         * ASN access control rules
          * Empty
 :Description:
     Defines the source IP addresses from which nodes in this pool can connect.
 
-    Leave empty to allow connections from any source IP address.
-    For the access rule syntax, see the :doc:`group configuration </configuration-auth/groups>` documentation.
+    An empty filter imposes no source IP restriction.
+    A nonempty filter allows only addresses matched by an `allow` rule; an explicit denial or an unmatched address rejects access.
+    Nodes must still authenticate to the pool.
+    For example, allow only nodes from a private network::
+
+        source_ip_filter =
+            allow 10.20.0.0/16
+
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, target types, and Web Manager editing.
 
 
 failover_interval

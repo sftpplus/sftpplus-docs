@@ -19,7 +19,7 @@ The following variants of HTTP APIs are available:
 * WebDAV, DAV Compliance Class 1, which is well-standardized.
 * GET and POST with HTML integration, for managing files via any web browser.
 
-The OpenAPI 3.0.3 file is available at the following URL `/____chsps__/openapi.yaml`.
+The OpenAPI 3.1 file is available at the following URL `/__chsps__/openapi.yaml`.
 You can test the SFTPPlus OpenAPI using the following URL `/__chsps__/openapi.html`.
 The URLs are relative to the SFTPPlus HTTP or HTTPS servers.
 
@@ -185,7 +185,10 @@ A JSON-formatted request and the corresponding response::
     < Content-Type: application/json
     {"results": [{"session": "8539cc3e424c0040bd87fba41e106d0c"}]}
 
-If you don't specify that you want the response as JSON, the session will be returned as a web-browser compatible cookie header named `CHEVAH_HTTP_SESSION`::
+If you don't specify that you want the response as JSON, the session will be returned in a web-browser compatible `Set-Cookie` header.
+The cookie name is `SESSION-<percent-encoded service UUID>`.
+The service UUID is UTF-8 percent-encoded so services with different UUIDs have different cookie names.
+For a service with UUID `https-service-uuid`, the response looks like this::
 
     curl --data 'username=JohnD' --data 'password=my-secret' \
         -H 'Accept: application/json' \
@@ -194,7 +197,7 @@ If you don't specify that you want the response as JSON, the session will be ret
 
     < HTTP/1.1 302 Found
     < Content-Type: text/html; charset=utf-8
-    < Set-Cookie: CHEVAH_HTTP_SESSION=cbd162; Path=/; HttpOnly; SameSite=strict
+    < Set-Cookie: SESSION-https-service-uuid=cbd162; Path=/; Secure; HttpOnly; SameSite=strict
 
 For failed requests, the response might look as follows::
 
@@ -1045,3 +1048,32 @@ selected-members[]
 List of member names requested for removal or bulk download.
 
 :type: list
+
+
+Checking a browser session
+--------------------------
+
+Send `GET /__chsps__/login` with `Accept: application/json` and the session cookie to check an existing login.
+This works for username and password authentication, OpenID Connect authentication, and public sessions.
+The `is_public` field identifies public sessions.
+A valid session returns HTTP 200 with `Content-Type: application/json`::
+
+    {"username": "alice", "can_change_password": true, "is_public": false}
+
+A missing, expired, or uninitialized session returns HTTP 401 with `Content-Type: application/problem+json`::
+
+    {
+        "type": "about:blank",
+        "title": "Unauthorized",
+        "status": 401,
+        "detail": "An existing cookie session is required."
+    }
+
+This request neither creates a session nor extends its inactivity timeout.
+Authorization headers alone do not authenticate this endpoint.
+Responses must not be cached.
+Directory listing responses contain `content`; retrieve the account name from the session endpoint.
+The Gen3 Web Client validates the session when the file browser opens.
+After successful validation, it checks the session every 10 seconds while the file browser remains open.
+An expired session returns the user to the login page.
+After signing in again, the user returns to the same path.

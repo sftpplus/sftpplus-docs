@@ -107,7 +107,7 @@ login_footnotes
 :Values: * Text
 :From version: 5.1.0
 :Description:
-    This configuration can be used to define a custom footnote with addition info on the login page.
+    This configuration can be used to define a custom footnote with additional information on the login page.
 
     ..  note::
         This functionality is not available when using Internet Explorer 11.
@@ -130,7 +130,7 @@ login_footnotes
     The second line is the title of the message box to be opened.
     The remaining lines are the content of the message box.
 
-    Leave this configuration empty to not have a footnotes link on the login page.
+    Leave this configuration empty to hide the footnote link on the login page.
 
 
 theme_path

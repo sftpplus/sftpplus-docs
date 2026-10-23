@@ -156,6 +156,16 @@ SFTPPlus will decrypt them using the private key defined via the `as2_receive_pr
 When signed message disposition notifications (MDN) are requested,
 SFTPPlus will sign them using the private key configured at `as2_receive_private_certificate`, defined by the *AS2 server*.
 
+If `as2_receive_private_certificate` is empty,
+SFTPPlus uses the server's default private certificate.
+If neither certificate is configured, encrypted messages and requests for signed MDNs are rejected with HTTP status `400` before the file is accepted.
+
+The digest algorithm requested for signing the MDN can differ from the algorithm used to sign the received file.
+SFTPPlus validates the file using its signature algorithm and signs the MDN using the requested receipt algorithm.
+For signed files, the `Received-Content-MIC` field in the MDN uses the file's signature algorithm.
+For example, a file signed with SHA-256 can request an MDN signed with SHA-512,
+and the MDN will contain a SHA-256 content MIC.
+
 
 AS2 message authentication
 --------------------------

@@ -195,25 +195,18 @@ source_ip_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 4.14.0
-:Values: * Source IP/CIDR access control rules (since 4.22.0)
+:Values: * IP address access control rules
+         * CIDR range access control rules
+         * Country code access control rules
+         * ASN access control rules
          * Empty
 
 :Description:
-    This option defines the access control rules based on which administrators are allowed or denied authentication.
+    Restricts the source IP addresses from which this administrator can authenticate.
+    Leave empty to rely on the associated role filters.
+    A nonempty filter denies unmatched addresses; role association checks still apply.
 
-    Allowed IP/CIDR (IPv4 or IPv6) addresses are defined using access control rules, one rule per line.
-    All rules use this format: `ACTION IP-OR-CIDR`
-
-    `ACTION` is any of the following values:
-
-    * `allow` - allows access from IP or CIDR
-    * `deny` - denies access from IP or CIDR
-
-    The administrator configuration option is similar to the account configuration.
-    For more details, see the
-    :doc:`account configuration </configuration-auth/accounts>` documentation page.
-
-    For examples of how to use the access control rules see the :doc:`authentication </configuration-auth/authentication>` documentation page.
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, evaluation behavior, and examples.
 
 
 multi_factor_authentication

@@ -94,24 +94,56 @@ Once the security policy is created you can assign it as the security policy for
 Source IP filter behavior
 -------------------------
 
-When `source_ip_filter` is configured, rules are evaluated in order.
-The first matching rule is used and the remaining rules are ignored.
+Source IP rules can deny access or exempt matching addresses from the remaining security policy checks.
+Rules can match an IP address, CIDR range, two-letter country code, or ASN.
 
-* `allow`:
-  access is allowed for the matching source IP/CIDR and all security policy
-  checks are suspended, including brute force attack prevention
-  (`source_ip_ban_after_count` / `source_ip_ban_interval`).
-* `deny`:
-  access is denied immediately for the matching source IP/CIDR.
+A matching `deny` rule rejects the source address.
+It is also treated as a blocked source IP during connection checks.
+For HTTP, source IP rejection can occur at authentication time so that the login page remains available.
 
-When rules are configured and no rule matches, no explicit source IP decision
-is made and the remaining security policy checks continue unchanged.
+A matching `allow` rule bypasses the policy's remaining source IP ban and username denial checks, including brute force protection configured by `source_ip_ban_after_count` and `source_ip_ban_interval`.
+Basic credential sanity checks still apply.
+It does not bypass credential verification, account or administrator filters, group or role association, or permission checks.
 
-A matching `deny` rule is also treated as blocked source IP at
-connection-time checks.
+An empty filter, or a nonempty filter with no match, leaves the remaining security policy checks in effect.
+There is no implicit final block for security policies.
 
-When `source_ip_filter` is empty, no allow/deny decision is made based on
-source IP and all other security policy checks apply for every source IP.
+..  figure:: /static/guides/security-policy-source-ip-light.png
+    :alt: Source IP exceptions in the Web Manager, light theme
+    :figclass: light-only
+
+    Source IP exceptions in the Web Manager.
+
+..  figure:: /static/guides/security-policy-source-ip-dark.png
+    :alt: Source IP exceptions in the Web Manager, dark theme
+    :figclass: dark-only
+
+    Source IP exceptions in the Web Manager.
+
+In the Web Manager, `allow` is labeled `skip`; `deny` keeps its name.
+
+For example, to block one network while keeping the normal policy checks for everyone else::
+
+    source_ip_filter =
+        deny 198.51.100.0/24
+
+To exempt a trusted address from the policy's source IP ban and username denial checks, while continuing normal checks for other addresses::
+
+    source_ip_filter =
+        allow 192.0.2.23
+
+To allow only a trusted network through this policy, explicit final denial rules are required for both address families::
+
+    source_ip_filter =
+        allow 192.0.2.0/24
+        deny 0.0.0.0/0
+        deny ::/0
+
+The allowed network in this last example also bypasses the remaining policy checks described above.
+
+To restrict login addresses while retaining those checks for allowed users, use account and group filters and leave the policy's source IP filter empty.
+
+See :doc:`source IP filtering <source-ip-filter>` for rule syntax, target types, and Web Manager editing.
 
 -----
 
@@ -185,14 +217,15 @@ source_ip_filter
 :Default value: ''
 :Optional: Yes
 :Values: * List of rules in `action target` format, one rule per line.
-         * allow/deny followed by a space-separated valid IP address or CIDR.
+         * allow/deny followed by an IP address, CIDR, country, or ASN.
 :From version: 5.25.0
 :Description:
-    Source IP access control rules for this policy.
-    Each rule uses `allow` or `deny`, followed by a valid IP address or CIDR.
-    Example: `allow 192.0.2.10`, `deny 192.0.2.0/24`,
-    `allow 2001:db8::10`, `deny 2001:db8::/32`.
-    Leave empty to disable source IP based allow/deny rules.
+    Defines ordered source IP allow and deny rules for this policy.
+    A matching allow rule bypasses the remaining policy checks; a matching deny rule rejects access.
+    Empty filters and unmatched addresses continue through the other policy checks.
+    Restart the security policy after changing this option.
+
+    See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax, evaluation behavior, and examples.
 
 
 source_ip_ban_after_count
