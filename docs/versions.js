@@ -8,6 +8,7 @@
 // pavement.py:release_notes
 //
 let SFTPPLUS_RELEASED_VERSIONS = [
+    '5.26.5',
     '5.26.4',
     '5.25.0',
     '5.24.0',

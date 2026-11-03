@@ -13,6 +13,32 @@ This is the list of all changes for current SFTPPlus version.
 
 .. release-notes-start
 
+Version 5.26.5, 2026-11-03
+--------------------------
+
+
+Security Fixes
+^^^^^^^^^^^^^^
+
+* The embedded Python version was updated from 3.12.13 to 3.12.16.
+* SFTPPlus's bundled Mozilla Root CAs no longer include emSign ECC Root CA -
+  G3, following the compromise of intermediate certificate authority keys.
+  [client-side][https] [#7731]
+
+
+Defect Fixes
+^^^^^^^^^^^^
+
+* AS2 uploads no longer fail with `Context was already finalized` when a
+  transfer pauses and resumes. [#5591]
+* AS2 MDN validation now accepts double quotes around MIC algorithm names,
+  improving compatibility with AS2 partners that return this format. [#5591]
+* Services now release their listening ports when startup fails, allowing them
+  to restart after the configuration is corrected. TLS events now identify when
+  a peer rejects the server certificate or its signer.
+  [server-side][ftp][sftp][https] [#7702]
+* The Web Manager wraps long names and values so they remain readable in
+  tables and on the review page. [#7779]
 
 Version 5.26.4, 2026-08-31
 --------------------------
