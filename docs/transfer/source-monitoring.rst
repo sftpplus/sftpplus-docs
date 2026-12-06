@@ -9,7 +9,6 @@ and whether files are transferred individually or in batches.
 For the configuration options, see the
 :doc:`transfers configuration reference </transfer/transfers>`.
 
-..  contents:: :local:
 
 
 Source Location
@@ -53,6 +52,85 @@ A **recursive** transfer also monitors files in all of its subfolders.
 
 When the source location is not available (for example, its connection failed
 after all retries) the transfer will become `stalled` and no files will be transferred.
+
+
+..  _fault-tolerant-source-monitoring:
+
+Fault-tolerant source monitoring
+--------------------------------
+
+Source monitoring checks that the configured source path exists and can be listed.
+Common failures include a missing source path,
+insufficient listing permissions,
+and a connection closing during a directory listing.
+
+The retry behavior depends on whether the transfer is starting,
+already monitoring the source,
+or re-establishing monitoring after the source location reconnects.
+File transfer retries are described separately in
+:doc:`fault-tolerant transfers </transfer/fault-tolerant>`.
+
+
+Initial source validation
+-------------------------
+
+Before starting source monitoring, SFTPPlus requests a directory listing of the source path.
+If this initial listing fails while the source location remains connected,
+the transfer fails immediately without retrying the listing.
+This helps identify invalid source paths or insufficient permissions when starting a transfer.
+
+If the source location cannot connect,
+its `connection_retry_count` and `connection_retry_interval` settings control connection retries.
+The transfer waits for the source location to become available.
+After the location exhausts its connection retries,
+an administrator must resolve the connection problem and start the location again.
+
+
+Retries during source polling
+-----------------------------
+
+Once monitoring is active, failed directory listings are retried at the `changes_poll_interval`.
+The `retry_count` option controls the number of retries for consecutive listing failures.
+A successful listing resets this count.
+If errors such as a missing source path or denied listing permissions persist after all retries,
+the transfer fails and stops processing files.
+
+Each scheduled retry during polling emits event `60005` for the source location.
+These warnings may be absent from a log view filtered to the transfer itself.
+Connection failures can leave monitoring active:
+SFTPPlus retries on a later poll if the source connection is still usable,
+or waits for the source location to reconnect.
+
+For HTTP pull locations using `store-and-forward`, exhausted download retries
+fail the shared location and stop all its watches.
+See :ref:`recovering-failed-locations` for the manual recovery procedure.
+
+An idle disconnection normally leaves source monitoring active.
+After the location reconnects for the next poll,
+listing failures follow the source polling behavior described above.
+
+
+Re-establishing monitoring after reconnection
+---------------------------------------------
+
+A source location failure or manual stop also stops its source monitors.
+When the location reconnects while the transfer is already started,
+SFTPPlus validates the source directory before re-establishing monitoring.
+If this listing fails while the location remains connected,
+SFTPPlus retries it up to `retry_count` times,
+waiting `retry_wait` seconds between attempts.
+The transfer fails if all attempts fail.
+With `retry_count = 0`, the first listing failure is fatal.
+
+A listing can be retried while the source location remains connected.
+For example, an FTP or FTPS command connection may succeed while a passive data connection needed for listing fails.
+SFTPPlus can retry the listing using the existing command connection.
+Each scheduled retry emits event `60087` for the transfer,
+including the remaining retry count and delay.
+
+If the location itself disconnects before monitoring is re-established,
+its connection retry settings apply and the transfer waits for it to reconnect.
+Stopping or suspending the transfer cancels pending attempts to re-establish monitoring.
 
 
 Source File Transfer
@@ -192,7 +270,9 @@ For example, in `c:\jobs\reports\ACC-2018-09-23\report.desc` or `c:\jobs\reports
     recursive: Yes
     source_uuid: c4b74ed0-b952-4edc-be24-7d8e1e6d8068
     source_path: c:\jobs\reports
-    source_filter: m/*.(pdf|desc)/
+    source_filter:
+        *.pdf
+        *.desc
     delete_source_on_success: Yes
 
     destination_uuid: 92eb50d4-bfc2-4b15-a369-f0d74dc68dac
@@ -262,7 +342,9 @@ For example, in `c:\jobs\reports\ACC-2018-09-23\report.desc` or `c:\jobs\reports
     recursive: No
     source_uuid: c4b74ed0-b952-4edc-be24-7d8e1e6d8068
     source_path: c:\jobs\reports
-    source_filter: *.pdf | *.marker
+    source_filter:
+        *.pdf
+        *.marker
     delete_source_on_success: Yes
     destination_uuid: 92eb50d4-bfc2-4b15-a369-f0d74dc68dac
     destination_path: /dropbox/

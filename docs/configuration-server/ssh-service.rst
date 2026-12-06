@@ -4,7 +4,6 @@ SSH (SFTP and SCP)
 This page describes the configuration options available for the SSH service,
 using SFTP and SCP file transfer protocols.
 
-..  contents:: :local:
 
 
 Introduction

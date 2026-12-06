@@ -1,14 +1,20 @@
-AS2
-===
+AS2 Message Settings
+====================
 
-..  contents:: :local:
 
 
 Introduction
 ------------
 
-An `as2` location allows sending files to a remote AS2 server.
-This page is the reference documentation for the configuration options available for an `as2` location.
+An `as2` location defines the message settings and processing rules used to send AS2 messages.
+It pairs a local profile with a trading partner profile and configures encryption, signatures, compression, and MDN handling.
+This page documents these AS2 message settings.
+
+Transfers handle the actual movement of messages:
+they define which files to send, when to send them, and which destination location to use.
+The :doc:`AS2 Profiles <as2-profiles>` page covers local identities and trading partner settings,
+including AS2 identifiers, certificates, receiving URLs, and connection credentials.
+
 For more information about how to implement AS2 based transfers,
 see the separate documentation page for :doc:`implementing AS2 based transfers</operation-client/as2-send>`.
 
@@ -23,110 +29,36 @@ The AS2 protocol can use HTTP or HTTPS (secure) connections.
 
 Unlike a typical web browser connection, to protect an AS2 HTTPS connection
 you will have to explicitly configure the list of trusted CAs and
-the location of the CRLs.
+the location of the CRLs on the partner profile.
 
 
 .. include:: /configuration-client/locations-commons.include.rst
 
 
-url
----
+as2_local_profile
+-----------------
 
 :Default value: Empty
 :Optional: No
-:Values: * text
-:From version: 4.5.0
+:From version: 6.3.0
+:Values: UUID of an `as2-local` profile
 :Description:
-    Receiving URL for your partner.
-
-    SFTPPlus will use this URL to send files to your AS2 partner.
-
-    When this is defined as an `http://` URL, the SSL configuration options
-    are ignored.
+    Local identity and signing certificate used by this location.
+    The selected profile must be enabled.
+    See :doc:`as2-profiles`.
 
 
-username
---------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 4.5.0
-:Values: * Text.
-:Description:
-    Username used to authenticate to the remote AS2 partner server.
-
-    Leave it empty when the remote AS2 partner doesn't require authentication.
-
-
-password
---------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 4.5.0
-:Values: * Plain text password.
-         * Empty.
-:Description:
-    This option specifies the password used to connect to the remote
-    AS2 partner server.
-
-    It is ignored when `username` is empty.
-
-
-as2_own_identifier
+as2_remote_profile
 ------------------
 
 :Default value: Empty
 :Optional: No
-:From version: 4.5.0
-:Values: * Text.
+:From version: 6.3.0
+:Values: UUID of an `as2-partner` profile
 :Description:
-    Identifier for your own local AS2 organization sending the files.
-
-
-as2_own_private_certificate
----------------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 5.21.0
-:Values: * Vault item UUID
-         * Empty
-:Description:
-    Vault item UUID of the private certificate for your own local AS2 organization used when signing files sent to a remote AS2 partner.
-
-    When left empty, it will use the default server private certificate.
-
-
-as2_partner_identifier
-----------------------
-
-:Default value: Empty
-:Optional: No
-:From version: 4.5.0
-:Values: * Text.
-:Description:
-    Identifier for the remote AS2 partner receiving the files.
-
-
-as2_partner_trusted_certificates
---------------------------------
-
-:Default value: Empty
-:Optional: yes
-:From version: 5.21.0
-:Values: * Vault item UUID
-         * Empty
-:Description:
-    Certificate used to encrypt files sent to the AS2 partner and certificates used to validate the received signed MDN.
-
-    You can define multiple certificates for the case in which the partner
-    uses different certificates for signing and encryption.
-
-    Old and new certificates can be defined at the same time for a partner's certificate rollover, as part of the same *trusted-certificates* vault item.
-
-    When sending encrypted files,
-    the first configured certificate of the vault item will be used for the encryption operation.
+    Partner identity, receiving URL, HTTP credentials, and TLS settings.
+    The selected profile must be enabled.
+    See :doc:`as2-profiles`.
 
 
 as2_send_security
@@ -144,7 +76,7 @@ as2_send_security
     the standard security provided by the HTTPS protocol.
 
     When encrypting file content,
-    the first certificate defined at `as2_partner_trusted_certificates` is used.
+    the first certificate defined at `trusted_certificates` on the partner profile is used.
 
     When signing file content, the digest/hashing algorithm defined in
     `as2_signature_algorithm` is used.
@@ -202,7 +134,7 @@ as2_signature_algorithm
          * `sha1`
          * `sha224`
          * `sha256`
-         * `sha348`
+         * `sha384`
          * `sha512`
 :Description:
     Digest / Hashing algorithm used when signing sent files and
@@ -278,20 +210,3 @@ as2_async_mdn_timeout
     The value must be greater than 0.
 
     The maximum allowed value is 604800 seconds, or one week.
-
-
-as2_check_method
-----------------
-
-:Default value: `head`
-:Optional: Yes
-:From version: 5.6.0
-:Values: * `head`
-         * `get`
-:Description:
-    The HTTP method used to validate the configuration for the remote AS2
-    server.
-
-
-.. include:: /configuration/ssl-client.include.rst
-.. include:: /configuration/ssl.include.rst

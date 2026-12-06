@@ -1,7 +1,6 @@
 HTTP / HTTPS Service
 ====================
 
-..  contents:: :local:
 
 
 Introduction
@@ -9,6 +8,11 @@ Introduction
 
 This page contains information on the usage and behaviour of the `http` and
 `https` file transfer services.
+
+.. _custom-appearance:
+
+See :doc:`Web Client branding </operation/web-client-branding>` to configure custom logos, a favicon, and a stylesheet using the service's `theme_path` option,
+including light and dark color palettes for the third-generation Web Client.
 
 The HTTP / HTTPS file transfer service provides a HTML-based interface
 designed to work in any web browser,
@@ -61,6 +65,10 @@ Contact the server support team if you cannot receive a link.
 Open the link in the email, enter and confirm a new password, and select **Save new password**.
 After the success message, select **Back to login** to sign in with the new password.
 Your new password must meet the server's password policy.
+The form shows the minimum length, minimum strength, and required character types,
+and enables saving when the displayed checks pass.
+These requirements are available only after the server validates your recovery link.
+Viewing them does not use the link or extend its expiry time.
 Existing multifactor authentication requirements remain in effect.
 
 Recovery links expire after 15 minutes and can reset a password only once.
@@ -139,12 +147,11 @@ Basic features, listed below, are supported:
 * Recursive deletion of a folder
 
 
-Legacy UI appearance
---------------------
+Web Client versions
+-------------------
 
-Latest versions of SFTPPlus include an updated web user interface that for
-added functionality convenience are using web browser capabilities only
-available in latest generation web browsers.
+Recent SFTPPlus versions provide a newer Web Client that uses capabilities
+available in modern browsers.
 
 For legacy purposes or to avoid disrupting existing web UI file transfer
 processes,
@@ -155,11 +162,26 @@ user interface::
     name = HTTPS File Transfer Service
     type = http
 
-    ui_version = ui-gen-1
+    ui_version = ui-gen-2
 
-This will use the UI available in SFTPPlus version 4.15.0 or older.
+The latest UI version is `ui_version = ui-gen-3`.
+Configuration migration changes existing `ui-gen-1` settings to `ui-gen-2`.
 
-The latest UI version is `ui_version = ui-gen-2`.
+..  warning::
+
+    An upload can start through drag and drop before the user clicks or presses a key on the page.
+    Web browsers may suppress the confirmation warning when refreshing, closing, or leaving a page that has not received this interaction.
+    Drag and drop alone may not satisfy the browser's interaction requirement.
+    This is a web browser limitation: the Web Client cannot force the warning to appear.
+    Leaving the page cancels unfinished uploads and discards the remaining upload queue, even when no warning is shown.
+
+
+Folder upload compatibility
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Folder selection uses the browser's directory-handle picker when available, preserving empty directories.
+Browsers without this API use a file-only folder picker, which omits empty directories.
+To preserve empty directories in those browsers, users must drag and drop the folder into the listing using a browser that supplies directory entries.
 
 
 Third-generation login
@@ -179,83 +201,6 @@ Password authentication methods share a username and password form.
 When there is only one password authentication method, its name appears above the form.
 The separate two-factor authentication code field is available when application authentication is enabled.
 If only OpenID Connect methods are available, the password form is hidden.
-
-
-Custom appearance
------------------
-
-..  attention::
-    The custom appearance functionality is released as a `feature preview`.
-    We encourage you to try this functionality and send feedback.
-    The HTML and CSS markup might be changed in future releases.
-
-The appearance of the HTTP service pages can be customized by
-overwriting the default CSS of the HTTP service pages and executing
-custom JavaScript code.
-
-Using the `theme_path` configuration option you can instruct SFTPPlus to
-load a custom theme for the HTTP pages.
-
-The theme path should contain at least the following files:
-
-* `main.css`
-* `main.js` (only available in gen1)
-* `logo.svg` (used in gen2 and for the light theme in gen3)
-* `logo-dark.svg` (used for the dark theme in gen3)
-* `favicon.ico`
-
-If you don't need to customize the CSS or JavaScript leave the file empty.
-
-In gen3, the login page and file browser use `logo.svg` for the light theme and `logo-dark.svg` for the dark theme.
-When using a custom theme, provide both logo files.
-You can use the same image for both files if your logo is suitable for both themes.
-
-The name of the HTTP/HTTPS service will be used as the page name on the login page and the file browser page.
-
-..  note::
-    When changing the service name, you will need to restart the HTTP/HTTPS service.
-    Restarting the whole SFTPPlus application is not required.
-
-The `main.css` file from the theme path is loaded as the last CSS file.
-The `main.jss` file from the theme path is loaded at the end of the page as
-the last JavaScript file.
-
-The theme files are accessible inside the HTTP service as `/__chsps__/theme/`.
-
-To load the theme files from ``C:\File-Server\Theme`` you need to configure
-the service as::
-
-    [services/9ac4-1054-f0e4]
-    name = HTTPS File Transfer Service
-    type = https
-
-    theme_path = C:\File-Server\Theme
-
-For example ``C:\File-Server\Theme\main.css`` can make buttons rounder and hide the MFA field on the login page
-(while ``C:\File-Server\Theme\main.js`` can be empty)::
-
-    .btn.btn-outlined {
-        border-radius: 1.125rem;
-    }
-
-    [data-theme="login-mfa-input"] {
-        display: none;
-    }
-
-Below is the list of `data-theme` HTML attributes that control the appearance of parts of the login page::
-
-    * `data-theme="login-username-prompt"` Username label and input
-    * `data-theme="login-password-prompt"` Password label and input
-    * `data-theme="login-mfa-input"` MFA/TOTP code label and input
-    * `data-theme="login-no-cookies"` Link to authenticate for browser without cookie enabled
-    * `data-theme="login-username-password"` Button to authenticate with username/password credentials
-    * `data-theme="login-oidc"` OpenID Connect or MS Entra ID login label and button
-    * `data-theme="login-oidc-alternative"` Text presented when OpenID Connect is an alternative login method
-    * `data-theme="login-footnotes-button"` Button that triggers the login dialog to display terms or service or usage help information.
-    * `data-theme="login-footnotes-dialog"` UI dialog element in which the terms or service or usage/help information is displayed.
-
-If you find it hard to customize certain UI elements, get in touch with us.
-We will consider updating the default HTML / CSS markup to make it easier for you to apply custom CSS rules.
 
 
 Custom service information link
@@ -293,16 +238,21 @@ Custom trigger buttons
 ----------------------
 
 Using the `triggers` configuration of the HTTP and HTTPS file transfer service,
-you can define one or multiple custom buttons
-which are displayed on the web client page.
+you can define one or multiple custom actions for the Web Client.
+The second-generation Web Client displays them as buttons.
+The third-generation Web Client lists them in the `Actions` menu when the
+account has selected one or more files or folders and its group membership
+permits them.
 
-When defining the action name for a trigger, make sure you don't use common
-operation names like `delete`, `create-folder`, `upload-file`, which will
-conflict with the existing file operations.
+When defining the action name for a trigger, avoid the built-in form actions
+`delete-members`, `download-members`, `create-folder`, and `upload-file`.
+These names conflict with existing file operations.
 
-When pressed, these buttons will emit the event with ID 40043,
-event which can be linked to an event handler
-to trigger one or more actions on the selected files.
+When an account invokes a trigger for selected files or folders,
+the service emits event 40043 with the trigger name and the selected items'
+server paths.
+Configure an event handler for that event to perform the intended action.
+The trigger alone does not change the selected items.
 
 The following types are available:
     * `primary` (dark blue)
@@ -312,19 +262,16 @@ The following types are available:
     * `danger` (dark red)
     * `inverse` (black)
 
-You can define custom button types, by creating `btn-TYPE_NAME` CSS
-classes inside the custom CSS file defined via `theme_path`.
-
 The buttons can be displayed for all users, or only for the members of a
 specific group.
 
 When no group configuration is defined, the button is displayed for members
 of all groups.
 
-If you want a button to be visible to members of multiple groups, create
+If you want a button to be visible to members of multiple groups, create a
 separate trigger definition for each group.
 
-Below is an example of 4 buttons which will be displayed under the following
+Below is an example of four buttons which will be displayed under the following
 conditions.
 
 `Approve` is a green button available only to members of the supervisor group.
@@ -332,10 +279,9 @@ conditions.
 `Reject` is an amber button available to members of the supervisor group and
 the users group.
 
-`Cancel` is a light-blue button available only to members of the users
-groups.
+`Cancel` is a light-blue button available only to members of the users group.
 
-`Report` button is a red button displayed for any user.
+`Raise incident` is a dark red button displayed for any user.
 
     [services/9ac4-1054-f0e4]
     name = HTTPS File Transfer Service
@@ -348,7 +294,17 @@ groups.
       Cancel, info, USERS_GROUPS_UUID
       Raise incident, danger
 
-..  image:: /static/operation/http-service-custom-buttons.png
+..  figure:: /static/operation/http-service-custom-actions-light.png
+    :alt: Actions menu with configured custom triggers in the Web Client.
+    :figclass: light-only
+
+    Custom triggers in the Web Client Actions menu.
+
+..  figure:: /static/operation/http-service-custom-actions-dark.png
+    :alt: Actions menu with configured custom triggers in the Web Client.
+    :figclass: dark-only
+
+    Custom triggers in the Web Client Actions menu.
 
 
 Load balancer
@@ -568,3 +524,22 @@ body.
 
 For example, it might be inappropriate or highly inefficient for the client to
 send a large body if the server rejects it solely based on the body size.
+
+
+Account and password expiration warnings
+-----------------------------------------
+
+The Web Client warns you when your password or account is due to expire within
+the intervals configured by the `password_expiration_warning` and
+`account_expiration_warning` options on the analytics resource. If either
+option is disabled, the Web Client uses a two-week warning interval for that
+expiry type.
+Password warnings link to the Security page when you can change your password.
+Otherwise, they ask you to contact your administrator.
+Account warnings always ask you to contact your administrator and can be
+dismissed for the current login session. Dismissing an account warning hides it
+across page navigation and reloads; it appears again after the next login.
+These warnings use the account settings maintained by SFTPPlus; expiration dates managed by an external identity provider are not available.
+
+Administrators can set the HTTP service's `frontdesk_link` option to an email address or support website.
+This adds a contact link to warnings that require administrator help.

@@ -1,7 +1,6 @@
 Advanced Linux installation
 ===========================
 
-..  contents:: :local:
 
 
 Overview

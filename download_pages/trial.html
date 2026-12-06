@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Version 6.2.1 Trial Downloads - SFTPPlus MFT</title>
+    <title>Version 6.3.0 Trial Downloads - SFTPPlus MFT</title>
     <meta name="description" content="Advanced MFT software" />
     <meta name="generator" content="VitePress v2.0.0-alpha.18" />
     <meta name="robots" content="noindex, nofollow" />
@@ -275,10 +275,10 @@
                     <div class="mx-auto flex max-w-5xl flex-col text-center">
                         <h1
                             class="font-display my-6 text-5xl font-medium tracking-tight text-balance text-(--color-text-title) sm:text-6xl">
-                            Version 6.2.1 Trial Downloads
+                            Version 6.3.0 Trial Downloads
                         </h1>
                         <h3 class="text-xl text-(--color-text-main)">
-                            The trial version expires on 2027-01-31
+                            The trial version expires on 2027-03-16
                         </h3>
                     </div>
                     <div class="mx-auto w-full">
@@ -746,100 +746,259 @@ systems and CPU architectures.</p>
 
 
 <div id="changelog-anchor" class="markdown">
-<div class="document" id="version-6-2-1-2026-10-23">
-<h1 class="title">Version 6.2.1, 2026-10-23</h1>
+<div class="document" id="version-6-3-0-2026-12-07">
+<h1 class="title">Version 6.3.0, 2026-12-07</h1>
 <div class="section" id="security-fixes">
 <h1>Security Fixes</h1>
 <ul class="simple">
-<li>SFTPPlus's bundled Mozilla Root CAs no longer include emSign ECC Root CA - G3, following the compromise of intermediate certificate authority keys.
-[client-side][https] [#7731]</li>
+<li>Entra ID now supports mapping file transfer groups and administrator roles
+using only cloud group object IDs, avoiding unintended access through
+matching group names. Existing users are encouraged to migrate their group
+and role configurations to ID-only mapping.
+[server-side][entra-id] [#7525]</li>
+<li>Incoming AS2 requests now require <cite>AS2-From</cite> to match the authenticated partner
+profile's AS2 identifier. A valid HTTP Basic login cannot use a different AS2
+identity.
+[server-side][as2] [#7705]</li>
+<li>The <cite>mlkem768x25519-sha256</cite> SSH key exchange is now supported and included
+in the <cite>secure</cite> cipher list for SFTP and SCP services.
+[server-side][sftp][scp] [#7762]</li>
+<li>Role permissions now enforce stricter target and wildcard rules. Unsupported
+patterns are rejected to prevent deny rules from being bypassed.
+[manager] [#7768]</li>
+<li>The bundled Python runtime is updated to version 3.14.10 and Twisted to
+version 26.10.0. [#7781]</li>
+<li>HTTP/HTTPS services and the Web Manager now safely handle oversized suffix
+byte ranges, preventing unauthenticated requests from leaving responses
+unfinished and keeping files open.
+File responses also release their resources and close the connection after
+unexpected streaming errors.
+[server-side][http][manager] [#7815]</li>
+<li>Disabled OS accounts configured in SFTPPlus are now rejected when filesystem
+access uses the service account.
+[server-side] [#7828-2]</li>
 </ul>
 </div>
 <div class="section" id="new-features">
 <h1>New Features</h1>
-<ul>
-<li><p class="first">AS2 receive audit logs now identify the trusted certificate used to verify
-a file signature and the private certificate used to decrypt a file by
-their vault identifiers.
-[server-side][as2] [#5384]</p>
-</li>
-<li><p class="first">AS2 MDN validation now accepts double quotes around MIC algorithm names,
-improving compatibility with AS2 partners that return this format.
-[client-side][as2] [#5591]</p>
-</li>
-<li><p class="first">The Web Manager now provides a guided table for source IP filtering in
-accounts, groups, administrators, roles, security policies, and cluster pools.
-Rules are validated before they are added, and CIDR values are automatically
-converted to network addresses.
-Source IP rules in account, group, administrator, and role summaries are now
-displayed on separate lines.
-[manager] [#5729]</p>
-</li>
-<li><p class="first">Successful AS2 responses now consistently return HTTP 200 to improve
-compatibility with other AS2 implementations.
-The previous HTTP 201 response was also correct, but some implementations
-did not accept it.
-[server-side][as2] [#6482-1]</p>
-</li>
-<li><p class="first">AS2 transfers now archive received MDN receipts alongside files in the success
-or failure archive.
-[client-side][server-side][as2] [#6482]</p>
-</li>
-<li><p class="first">The Web Manager now provides separate fields for the login information link,
-title, and message.
-[manager] [#6853]</p>
-</li>
-<li><p class="first">The third-generation Web Client now displays files and folders in a table,
-with folder navigation, breadcrumbs, and light and dark themes.</p>
-<p>Expired sessions return to login without a browser authentication prompt.
-Missing paths display an error in the third-generation interface.
-Signing in after opening a direct link returns to the requested path.
-Browser links use paths from the site root; older <cite>/home/</cite> links redirect
-to the new addresses.
-[server-side][https] [#7043]</p>
-</li>
-<li><p class="first">Source IP filters now accept country codes and autonomous system numbers.
-Administrators can update the GeoIP database and inspect its entries using
-new administrative commands.
-[server-side][client-side] [#7582]</p>
-</li>
-<li><p class="first">Transfers can now convert UTF-16 and ISO-8859-15 text files to UTF-8 with a
-byte order mark (BOM).
-[client-side] [#7720]</p>
-</li>
-<li><p class="first">HTTP-pull locations now include configured headers in authentication requests.
-You can set a separate authentication path on the same server and choose
-the HTTP method when needed.
-[client-side][http] [#7754]</p>
-</li>
+<ul class="simple">
+<li>You can now activate or suspend all transfers from Web Manager and choose
+whether enabled transfers start automatically with the server. This makes it
+easier to pause transfers for upgrades and migrations.
+[client-side] [#3248]</li>
+<li>The new <cite>ftps_require_data_shutdown</cite> option detects FTPS uploads that end
+without client TLS shutdown and reports them as failed with event <cite>10079</cite>.
+It is enabled for new FTPS services created through the Web Manager.
+[server-side][ftps] [#3412]</li>
+<li>Web Manager now shows active server-side connections on the dashboard and for
+each service and account, including their duration, remote address, and
+authenticated user when known.
+[manager] [#4241]</li>
+<li>SFTP locations can now emit protocol debug events to help diagnose connection
+and file transfer problems.
+[client-side][sftp] [#4372]</li>
+<li>The file dispatcher can now create all missing destination folders using
+<cite>create_destination_folder = all</cite>
+[event-handler] [#5025]</li>
+<li>Groups can require uploads to use temporary file names until the transfer
+finishes.
+[server-side] [#5490]</li>
+<li>The Web Manager now provides an active connections report with filtering,
+sorting, and actions to close selected connections.
+[manager][server-side] [#6628]</li>
+<li>The Web Client provides documented color variables for
+customizing the light and dark themes to match your organization's branding.
+[server-side][http][https] [#6716]</li>
+<li>AS2 partners now have independent incoming credentials and receive folders,
+without requiring file transfer accounts.
+[server-side][as2] [#7334]</li>
+<li>You can now define delegated accounts and administrators with access
+permissions managed in SFTPPlus and authentication provided by Google
+Identity.
+[server-side][google-identity] [#7525]</li>
+<li>The Web Manager dashboard now shows recorded file transfer activity
+charts.
+[manager][analytics] [#7642]</li>
+<li>Prometheus metrics now report identity and status for configured services,
+locations, transfers, resources, authentications, and event handlers.
+Connection and authentication activity covers services and locations.
+File and byte activity covers services and locations.
+Byte counters separate successful and failed file operations.
+[server-side][client-side][analytics] [#7646]</li>
+<li>AS2 partner profiles now manage receive certificates, HTTP authentication
+requirements, and asynchronous MDN HTTPS trust. Existing account AS2 settings
+are migrated to partner profiles, preserving incoming credentials and receive
+paths.
+[server-side][as2] [#7705]</li>
+<li>AS2 locations now use dedicated local and partner profiles, allowing multiple
+locations to share identities, certificates, and connection settings.
+Existing AS2 locations are migrated automatically.
+[client-side][as2] [#7706]</li>
+<li>HTTP and HTTPS services now select a local AS2 profile for receiving files.
+Existing services are updated automatically while their receiving settings
+remain in place.
+[server-side][as2] [#7740]</li>
+<li>HTTP and HTTPS services can receive files in an account's home folder through
+raw POST requests at a dedicated URL, alongside existing AS2 and multipart
+uploads.
+[server-side][http] [#7749]</li>
+<li>Administrators can choose from multiple OpenID Connect authentication methods
+on the Web Manager login page, including multiple methods from the same
+provider.
+[manager] [#7758]</li>
+<li>Configuration files now record their version so SFTPPlus can apply the
+required migration steps during updates. To return to an older release,
+restore its configuration backup.
+[manager] [#7783]</li>
+<li>SharePoint Online locations support Azure Workload Identity.
+[client-side][sharepoint] [#7796-1]</li>
+<li>Entra ID user authentication supports Azure Workload Identity.
+[server-side][entra-id] [#7796-2]</li>
+<li>Email clients can send messages through Microsoft Graph using Entra ID client
+secrets or Azure Workload Identity.
+[client-side][smtp] [#7796]</li>
+<li>HTTP pull locations now support authentication headers whose secret values
+are managed as location passwords.
+[client-side][http] [#7804-1]</li>
+<li>Python event handler extensions can now preserve completed result events
+while reporting a failure using <cite>RuntimeError(events, error)</cite>. [#7804-4]</li>
+<li>HTTP pull response file names now support unique identifiers and timestamps
+in both streaming and store-and-forward modes. Response sizes are available
+in store-and-forward mode and use zero in streaming mode.
+[client-side][http] [#7804-7]</li>
+<li>AS2 partner profiles can now manage sending files through an associated
+location and transfer, with configuration validation in the Web Manager.
+[client-side][as2] [#7808]</li>
+<li>Added <cite>authentication-success</cite> and <cite>authentication-failure</cite> event groups for
+filtering and routing authentication activity in event handlers and the
+Activity Log. [#7810]</li>
+<li>Administrators can view database event handler storage usage and reclaim
+unused disk space from the Web Manager or administration API.
+[event-handler] [#7813]</li>
+<li>OS authentication can now be restricted to file-transfer accounts explicitly
+configured in SFTPPlus, providing control over which OS users can connect.
+[server-side][os-authentication] [#7828]</li>
+<li>The Web Manager activity log can now refresh automatically, making it easier
+to follow new events while investigating server activity.
+[manager] [#7844]</li>
 </ul>
 </div>
 <div class="section" id="defect-fixes">
 <h1>Defect Fixes</h1>
 <ul class="simple">
-<li>Web Client and Web Manager services on different ports of the same hostname
-can now be used at the same time without disrupting each other's sessions.
-[server-side][https][manager] [#5299]</li>
-<li>AS2 transfers now accept signed files when the requested receipt signature
-uses a different digest algorithm from the file signature.
-[server-side][as2] [#5364]</li>
-<li>Certificate vault identifiers now change when a certificate is renewed
-with the same public key, making audit records distinguish each certificate.
-[server-side][vault] [#5384]</li>
-<li>The Web Manager clears the restart warning when a component fails to restart.
-[manager] [#5505]</li>
-<li>AS2 transfers requiring a private certificate are now rejected with a clear
-server log message when no certificate is configured, instead of failing with
-an internal server error.
-[server-side][as2] [#5583]</li>
-<li>Concurrent AS2 uploads with the same filename no longer interfere with each
-other. The last upload to finish replaces the destination file.
-[server-side][as2] [#6082]</li>
-<li>AS2 transfers now support sending empty files.
-[client-side][server-side][as2] [#6482]</li>
-<li>Transfers converting text to UTF-16 now write the byte order mark only once
-at the start of the destination file.
-[client-side] [#7720]</li>
+<li>IP geolocation now uses IPinfo Lite to improve the country and ASN information
+used by activity logs and source IP access rules.
+[manager] [#4003]</li>
+<li>SharePoint downloads now reject HTTP error responses instead of saving their
+contents as successfully downloaded files.
+[client-side][sharepoint] [#4241]</li>
+<li>The Web Manager now saves the selected destination folder creation rule
+correctly for file dispatcher event handlers.
+[manager][file-dispatcher] [#5025-1]</li>
+<li>TLS services no longer report handshake failures for connections that close
+without sending TLS data, including direct TCP probes and PROXY protocol v2
+health checks.
+[server-side][ftps][https] [#5126]</li>
+<li>Email delivery failures now report when the email resource cannot start,
+including failures during password recovery and test email delivery. [#5557]</li>
+<li>Administratively closing an HTTP multipart upload interrupts unfinished uploads
+on the same HTTP connection. Uploads on other connections in the same session
+can now finish normally.
+[server-side][http] [#6628-1]</li>
+<li>Fixed error handling for interrupted AS2 multipart uploads containing signed
+or compressed content. An unexpected end of a multipart part no longer raises
+an internal <cite>AttributeError</cite> instead of recording the transfer error. [#6628]</li>
+<li>Web Client folder uploads can reuse existing directories for accounts without
+folder creation permission.
+[server-side][http] [#6932-2]</li>
+<li>Active HTTP and HTTPS downloads keep their sessions alive while file data is
+sent, including ZIP downloads. This prevents sessions from expiring during
+long transfers.
+[server-side][http][https] [#7384]</li>
+<li>OpenID Connect limits pending sign-ins per source IP address to prevent one
+client from exhausting the shared login capacity.
+[server-side][openid-connect] [#7525]</li>
+<li>LDAP authentication startup errors now include the reason a TLS certificate
+was rejected.
+[server-side][ldap] [#7572]</li>
+<li>Changing the server's default private certificate now marks components that
+inherit it as requiring a restart.
+Previously, switching to a different certificate could leave those components
+using the old certificate without indicating that a restart was required.
+This bug was introduced in version 6.0.0.
+[server-side][client-side][https][ftps] [#7706]</li>
+<li>SCP downloads no longer close prematurely, preventing intermittent failures
+and incomplete downloaded files.
+[server-side][scp] [#7709]</li>
+<li>Role permissions for event handlers and vault items now use documented
+hyphenated family names. Existing <cite>event_handlers</cite> rules are converted when
+the configuration is loaded.
+[manager] [#7768]</li>
+<li>Custom UUIDs are now validated when creating configuration components.
+Invalid IDs could disrupt administration of the affected component without
+crashing the application. Creating such an ID requires administrator access.
+This issue was introduced in version 4.14.0, when the manager API began
+accepting custom UUIDs.
+[server-side][manager] [#7773]</li>
+<li>Password-protected PEM private keys can now be imported from files into
+private certificate vault items.
+Private key validation failures now include pending OpenSSL error details
+to help diagnose intermittent import failures.
+[manager] [#7792]</li>
+<li>FTP transfers now retry refused passive data connections on the next snapshot
+instead of stopping with an error.
+Running transfers now also retry failed source directory listings when
+restarting monitoring after a source location reconnects.
+[client-side][ftp][ftps][ftpse][ftpsi] [#7818-1]</li>
+<li>FTPS transfers no longer report delayed TLS handshake timeout or internal
+error events after a passive data connection has already failed.
+Failed passive data connections no longer disrupt queued FTP commands.
+[client-side][ftp][ftps][ftpse][ftpsi] [#7818-2]</li>
+<li>The Web Manager key and certificate selectors now list only saved, valid
+vault items. Unsaved SSH or PGP keys no longer prevent editors from opening,
+and unsaved certificates and pinned keys are no longer offered for selection.
+[manager] [#7818]</li>
+<li>OS users explicitly configured in SFTPPlus now retain their assigned groups
+when filesystem access uses the service account. [#7828-1]</li>
+<li>Cluster controllers now accept security policy events from nodes without
+reporting an invalid event JSON error. [#7851-1]</li>
+<li>The Linux and macOS installers now allow updates to release candidates
+when <cite>--force</cite> is provided.
+Self-extractable installers also work when the extraction directory contains
+packages from other versions. [#7851]</li>
+<li>Last-login reports on the cluster controller now include successful logins
+from all nodes. [#7853]</li>
+</ul>
+</div>
+<div class="section" id="deprecations-and-removals">
+<h1>Deprecations and Removals</h1>
+<ul class="simple">
+<li>Source filters now define multiple simple glob expressions on separate lines.
+Existing simple glob filters using <cite>|</cite> are migrated automatically.
+Explicit expressions retain their existing syntax. [#6244]</li>
+<li>HTTP session timeout event <cite>40015</cite> is replaced by event <cite>40037</cite>, with timeout
+information in its <cite>reason</cite> field. Update event filters and integrations that
+depend on event <cite>40015</cite>. [#6628]</li>
+<li>Cluster nodes must provide an instance name when logging in to the cluster
+controller. Upgrade the controller and all cluster nodes together; older
+nodes cannot authenticate to an upgraded controller. [#7646]</li>
+<li>Analytics now always starts with SFTPPlus and manages the activity database.
+The separate SQLite resource has been removed, and its path setting is
+migrated to <cite>analytics_database_path</cite> in the analytics resource.
+Existing activity records are retained. The old default database moves to
+<cite>configuration/analytics.db3</cite>; custom paths remain as configured. [#7697]</li>
+<li>AS2 receiving now uses partner profiles instead of file transfer accounts,
+including accounts returned by external authentication methods. Configure
+incoming credentials and a receive path on an AS2 partner profile.
+The account <cite>as2_trusted_certificates</cite> and group
+<cite>as2_require_http_authentication</cite> options are removed. Existing values,
+including inherited authentication requirements, are migrated to partner
+profiles. [#7705]</li>
+<li>AS2 locations no longer provide the configuration Test action.
+Use a transfer to send a file and verify AS2 delivery and receipt handling.
+[client-side][as2] [#7706]</li>
+<li>The first-generation Web Client is no longer available. HTTP and HTTPS
+services configured for <cite>ui-gen-1</cite> automatically use <cite>ui-gen-2</cite> instead. [#7762]</li>
 </ul>
 </div>
 </div>

@@ -1,7 +1,6 @@
 Configuration file
 ==================
 
-..  contents:: :local:
 
 
 Introduction
@@ -12,10 +11,7 @@ inside the server installation folder at `configuration/server.ini`.
 
 The configuration file is generated during the initial installation process.
 
-During the upgrade process, the configuration file is preserved.
-Obsolete configuration values are automatically migrated.
-
-SFTPPlus uses a single configuration file for all it's components.
+SFTPPlus uses a single configuration file for all its components.
 A component in SFTPPlus can be a user configuration, a file transfer server,
 an event handler, email server configuration, and many more.
 
@@ -37,6 +33,54 @@ For opening and editing the configuration file on Windows, we recommend avoiding
 
 Changes made by editing the configuration file are not applied to already started server processes.
 To apply your changes, restart the SFTPPlus service.
+
+
+Configuration version
+---------------------
+
+SFTPPlus stores a `__config_version_marker__` marker in the `[server]` section and updates it during migration.
+This is used to apply necessary migrations when the server is updated.
+
+..  warning::
+
+    Leave this internal marker unchanged when editing the configuration file.
+    If you change it manually, SFTPPlus may skip required migrations, and you must manually update the configuration file to match the schema indicated by the new marker.
+
+Its value is `MAJOR_VERSION * 100 + MINOR_VERSION`, such as `603` for version 6.3.
+Bugfix releases, release candidates, and other development releases use the same configuration schema as their base major and minor version.
+For version transitions, see :ref:`configuration-migration-and-rollback`.
+
+
+.. _configuration-file-ini-export:
+
+Viewing and exporting INI from the Web Manager
+-----------------------------------------------
+
+The Web Manager provides **View INI** for individual components and **View full INI** for the main configuration.
+The configuration can be viewed and exported as INI text.
+Component exports omit section headers; full exports include them.
+
+The view contains configuration already applied on the server.
+Pending Web Manager changes are not included, and new components must be applied before they can be viewed.
+Default values that have not been explicitly configured are omitted.
+
+Comments from the original file are not preserved.
+Node variables from `server.override.ini` and external files, such as external vault files, are not included.
+
+Viewing INI requires `ini` permission for the component.
+Exporting the full INI requires `ini` permission for the configuration root.
+Read permission alone does not allow INI exports, which can expose plain text secrets.
+These permissions cover the complete export; child sections and options are not checked separately.
+
+..  warning::
+    Options named `password` and vault item sections are omitted from INI exports.
+    Vault items cannot be viewed or exported through the INI viewer.
+
+    INI exports are for reference only and cannot be used for backup or restore,
+    including full configuration exports, because of these omissions.
+
+    INI exports can still contain other sensitive configuration values.
+    Store and share them with the same care as the original configuration file.
 
 
 INI file format
@@ -72,6 +116,7 @@ in square brackets.
 For example, the main SFTPPlus process is defined inside the `[server]` section::
 
     [server]
+    __config_version_marker__ = 603
     uuid = c1ca58b2-6d36-11f0-9b48-571d4666b214
     created = 2024-12-12 10:23:44
     changed = 2025-03-07 15:23:28

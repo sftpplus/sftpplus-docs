@@ -1,40 +1,33 @@
 Google Identity
 ===============
 
-..  contents:: :local:
 
 
 Introduction
 ------------
 
-The `google-identity` method is used to implement single sign-on authentication using the Google Identity service.
+The `google-identity` method uses OpenID Connect to authenticate Google Workspace users as SFTPPlus administrators or file transfer accounts.
+Register SFTPPlus in Google Cloud and configure the generated client credentials in SFTPPlus, as described below.
+Configure `workspace_names` with the Workspace domains whose users may sign in.
 
-This allows using Google accounts to authenticate in SFTPPlus as administrators or file transfer accounts.
+..  warning::
+    **Register SFTPPlus as an Internal application in Google Auth Platform.**
+    Set **Audience > User type** to **Internal** to restrict sign-in to your Google Workspace organization.
 
-Google accounts that want to access SFTPPlus need to be member in at least one **security label group**.
-To improve security and avoid accidentally giving access to SFTPPlus,
-users that are member of *mailing groups* are not accepted by SFTPPlus.
 
-To integrate SFTPPlus with a Google account,
-you need to set the Google Cloud API details in SFTPPlus.
-Google Identity is part of the Google Cloud service.
-At the same time, some SFTPPlus details needs to be added to your Google Cloud setup.
-In this way, SFTPPlus and Google Cloud are aware of each other and can work together.
-
-Google Cloud provides both authentication and authorization processes.
-For SFTPPlus integration, Google Identity is primarily used for authentication.
-You have to define the authorization rules inside the SFTPPlus configuration.
+Google Identity does not provide group membership to SFTPPlus.
+Define access permissions using SFTPPlus groups for file transfer accounts and roles for administrators.
 
 It is recommended to configure the Google Identity authentication method as the first method in your authentication chain,
 before the `SFTPPlus Application Accounts` authentication.
-
-It is recommended to created dedicated **security label groups** for the client or administrators of SFTPPlus.
 
 SFTPPlus always asks to confirm the selected Google user for authentication.
 Get in touch if you would like SFTPPlus to automatically use the default Google user without a prompt.
 
 The Google Identity authentication process should finalize in less than two minutes.
 For security reasons, SFTPPlus rejects delayed authentication requests.
+
+.. include:: oidc-login-limits.include.rst
 
 For SFTPPlus to integrate with the Google Identity authentication,
 it needs to be able to initiate **outgoing connections** to the Google Cloud over HTTPS port 443.
@@ -45,7 +38,6 @@ Below is the list of sub-domains used by SFTPPlus to communicate with Google Clo
 
 * accounts.google.com
 * oauth2.googleapis.com
-* cloudidentity.googleapis.com
 * openidconnect.googleapis.com
 * www.googleapis.com
 
@@ -60,56 +52,102 @@ Below is the list of sub-domains used by SFTPPlus to communicate with Google Clo
     Get in touch if you need to authenticate SFTP or FTPS users.
 
 
-Mapping SFTPPlus groups to Google Groups
-----------------------------------------
+.. _google-identity-access:
 
-When using a group's `external_groups_association` option to map SFTPPlus
-groups to Google Groups, configure each Google Group value as
-`groups/GOOGLE-GROUP-ID`.
+Configuring SFTPPlus access
+---------------------------
 
-For example, if the Google Group ID is `01abcde2fg345hij`,
-configure `external_groups_association` with
-`groups/01abcde2fg345hij`.
+..  important::
+    Only Google Workspace accounts on custom domains are supported.
+    They must have a verified email address
+    and a hosted-domain (`hd`) claim in the Google ID token.
+    This applies to delegated accounts, administrators, and accounts using shared base groups.
 
-Using `external_groups_association` is optional.
-If the Google Identity authentication method is configured with
-`group_association = base-and-cloud-groups`, SFTPPlus can map groups
-automatically when the Google Group name and SFTPPlus group name are the same.
+    All non-Workspace accounts are rejected, including personal Gmail addresses (`gmail.com` and `googlemail.com`)
+    and Google accounts registered with another provider's email address.
+    For addresses managed by another provider, Google may have verified ownership before it changed.
+
+To define file transfer access separately for each user,
+configure :ref:`delegated-account-configuration` and set `group_association = only-delegated-accounts`.
+
+Web Manager access always requires a :ref:`delegated administrator configuration <delegated-administrator-configuration>`.
+Administrator roles are independent of `base_groups`,
+so file transfer accounts can use shared groups while administrators have individual configurations.
+
+Set the delegated account or administrator's `external_account_association` to the user's Google user ID.
+See :ref:`google-identity-user-id` for instructions on finding it.
+With **Google users mapping** set to **Names or IDs** (`account_mapping = name-or-id`),
+an association can also match the verified Google email address exactly.
+Only delegated file-transfer accounts can additionally match by their local **Name** when it equals that verified email address.
+Delegated administrators require a matching entry in **External account association**; their local **Name** is not used for matching.
+Authentication fails if no enabled, permitted configuration matches.
+SFTPPlus checks its `source_ip_filter` and the access restrictions of its associated groups or roles before granting access.
+
+..  warning::
+    Selecting `group_association = base-groups-or-delegated-accounts` grants file transfer access to users accepted by the Google application even without a matching delegated account,
+    subject to `workspace_names`, the email ownership checks above, and the groups' access restrictions.
+    A matching delegated account supplies its own groups and access restrictions; other users receive the base groups.
+    Restrict who can access the SFTPPlus application in your Google configuration before enabling shared base groups.
+
+Google Identity supports `only-delegated-accounts` and `base-groups-or-delegated-accounts` for `group_association`; other values prevent the method from starting.
+The `roles_association` and `base_roles` options are ignored by Google Identity.
+
+
+
+.. _google-identity-user-id:
+
+Finding a Google user ID
+------------------------
+
+Use the Google user's unique ID in `external_account_association`, one ID per line.
+This is the ID token's `sub` value, also exposed as `id` by the Google Directory API.
+See Google's `user ID token documentation <https://docs.cloud.google.com/docs/authentication/token-types#id>`_.
+The same lookup applies to delegated accounts and administrators.
+
+A Google Workspace administrator can look up an ID by email address:
+
+#. Open Google's `Directory API users.get reference <https://developers.google.com/workspace/admin/directory/reference/rest/v1/users/get>`_ and its API Explorer.
+#. Set `userKey` to the user's full primary email address or email alias.
+#. Authorize the request with a Workspace administrator permitted to read users,
+   using the `https://www.googleapis.com/auth/admin.directory.user.readonly` scope.
+#. Execute the request and copy the response's `id` string.
+   Check `primaryEmail` to confirm that the response identifies the intended user.
+#. Paste the ID into **External account association** for the SFTPPlus delegated account or administrator.
+   Keep **Google users mapping** set to **Only IDs**.
+
+Alternatively, obtain the ID from an SFTPPlus authentication failure:
+
+#. With delegated-only access configured, ask the intended user to sign in through Google before adding their external association.
+#. In Web Manager's **Activity Log**, find the failed authentication for that attempt.
+   A missing-association error includes both the remote ID and the verified Google email address.
+#. Confirm the username belongs to the intended user, then copy the remote ID into **External account association** and retry sign-in.
+
+Only a missing-association failure provides this information.
+Failures before Google identity verification, such as rejected tokens, do not provide an authenticated user ID.
 
 
 Google Identity app configuration
 ---------------------------------
 
-Besides defining the Google Identity authentication method inside the SFTPPlus configuration,
-you also need to define SFTPPlus inside your Google Cloud console.
+Configure the following settings for your organization:
 
-SFTPPlus interacts with Google Cloud as an OpenID Connect and OAuth2 application.
-
-There are 4 main actions to configure inside your organization Google Cloud Console:
-
-* Create a dedicated project for SFTPPlus in Google Cloud. You can also use an existing project and enable the `Cloud Identity` API for the SFTPPlus project.
-* Setup Google Auth Platform for the SFTPPlus project
+* Create a dedicated project for SFTPPlus in Google Cloud, or select an existing project.
+* Set up Google Auth Platform for the SFTPPlus project.
 * Create credentials for SFTPPlus.
-* Setup the authentication consent page and access scope.
-* In Google Workspaces Admin, grant access to Google users for the SFTPPlus project.
+* Set up the authentication consent page and access scopes.
+* In Google Workspace Admin, grant access to Google users for the SFTPPlus project.
 
 
 Google Cloud project setup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A Google Cloud project is used to setup the SFTPPlus interaction with the Google Cloud services.
 We recommend creating a separate project for each SFTPPlus installation.
-
-From Google Cloud `API Library <https://console.cloud.google.com/apis/library>`_, enable the `Cloud Identity <https://console.cloud.google.com/apis/library/cloudidentity.googleapis.com>`_ API.
-
-When searching for `cloud identity` inside Google **API Library**, make sure to select `Google Enterprise API` from the **Category** filter.
 
 
 Google Auth Platform setup
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Once you have created a new project or selected an existing project,
-assuming `Cloud Identity` is enabled,
 start by setting up the `Google Auth Platform <https://console.cloud.google.com/auth/overview/create>`_ for your project.
 
 **Branding**
@@ -118,9 +156,8 @@ In the **Branding** page, add information to be visible to SFTPPlus users during
 
 **Audience**
 
-In the **Audience** page, leave `internal` as the user type.
-
-This way, SFTPPlus is limited to accessing Google Workspace users within your organization.
+In the **Audience** page, explicitly select **Internal** as the **User type**.
+This restricts sign-in to users within your Google Workspace organization.
 
 **Clients**
 
@@ -131,7 +168,7 @@ The credentials are used to identify and authorize access to Google Cloud for a 
 Select `Web Application` as the *application type*, then define a name for these credentials.
 Our suggestion is to use a name like `SFTPPlus UK PROD-01` or something that indicates which SFTPPlus installation uses these credentials.
 
-`Authorized JavaScript origins` are not required for SFTPPlus, it can be left empty.
+`Authorized JavaScript origins` are not required for SFTPPlus and can be left empty.
 
 `Authorized redirect URIs` configuration is required for SFTPPlus operation.
 
@@ -148,7 +185,6 @@ The following API scopes are required:
 
 * `openid` - for generic authentication
 * `https://www.googleapis.com/auth/userinfo.email` - for finding the email and using it as username
-* `https://www.googleapis.com/auth/cloud-identity.groups.readonly`
 
 
 Google Workspace Access
@@ -210,99 +246,38 @@ tls_trusted_certificates
     Leave this empty when no additional certificate authority is required.
 
 
+group_association
+-----------------
+
+:Default value: `only-delegated-accounts`
+:Optional: Yes
+:Values: * `only-delegated-accounts`
+         * `base-groups-or-delegated-accounts`
+:From version: 6.3.0
+:Description:
+    Defines how file transfer users receive their SFTPPlus groups and access settings.
+    With `only-delegated-accounts`, a matching delegated account supplies these settings and `base_groups` is ignored.
+    With `base-groups-or-delegated-accounts`, SFTPPlus first looks for a matching delegated account using `external_account_association` and `account_mapping`.
+    A match supplies its own groups and access settings; base groups are not added.
+    Only users without a matching delegated account receive `base_groups`.
+    A disabled, expired, ambiguous, or otherwise invalid matching account does not fall back to base groups.
+    See :ref:`google-identity-access` for the matching requirements and shared-group security warning.
+
+
 base_groups
 -----------
 
 :Default value: Empty
-:Optional: yes
+:Optional: Yes
 :Values: * Empty
          * Group UUID.
          * Comma-separated list of group UUIDs.
 :From version: 5.11.0
 :Description:
-    Defines the SFTPPlus groups that are associated with any authenticated users.
-
-    Leave empty to not have any default group, and only use the groups associated via Google Cloud.
-
+    Defines the SFTPPlus groups assigned to users without a matching delegated account when `group_association = base-groups-or-delegated-accounts`.
+    At least one group UUID is required in this mode.
     The first configured base group is also the primary group.
-
-
-group_association
------------------
-
-:Default value: `base-groups`
-:Optional: No
-:Values: * `base-groups`
-         * `base-and-cloud-groups`
-:From version: 5.11.0
-:Description:
-    Defines the SFTPPlus groups that are associated with authenticated users.
-
-    When set to `base-groups`, it associates an authenticated Google user with the
-    list of groups configured via the `base_groups` configuration option.
-
-    When set to `base-and-cloud-groups`,
-    it associates the user with the list of groups defined via the `base_groups` option
-    and the SFTPPlus groups having the same name as the Google groups that this user is a member of.
-
-    If the user is associated with Google groups not configured on SFTPPlus, those groups are ignored.
-
-    If no Google groups are found for this user, only the base groups are used.
-
-    If the authenticated user has no associated SFTPPlus group in Google cloud and `base_groups` is empty, the authentication fails.
-
-    The Google Identity groups are associated with SFTPPlus groups if they have the same name.
-    The matching of the groups is case-sensitive.
-
-
-base_roles
-----------
-
-:Default value: Empty
-:Optional: yes
-:Values: * Empty
-         * Role UUID.
-         * Comma-separated list of role UUIDs.
-:From version: 5.11.0
-:Description:
-    Defines the SFTPPlus roles that are associated with an authenticated administrator.
-
-    The first configured base role is also the primary role.
-
-    ..  danger::
-        When this option is defined (not empty),
-        any Google cloud user that is accepted as part of the SFTPPlus Google cloud application configuration is allowed to connect to the SFTPPlus management web console.
-
-        We recommend creating a dedicated Google Cloud application dedicated to the SFTPPlus management web console,
-        which is **separated** from the Google Cloud application dedicated to file transfers.
-
-
-roles_association
------------------
-
-:Default value: `base-and-cloud-groups`
-:Optional: No
-:Values: * `base-roles`
-         * `base-and-cloud-groups`
-:From version: 5.14.0
-:Description:
-    Defines how the SFTPPlus roles are associated with authenticated administrators.
-
-    When set to `base-roles` it will associate the administrator to the list of roles defined by the `base_roles` option.
-
-    When set to `base-and-cloud-groups`,
-    it associates the administrator with the list of roles defined via the `base_roles` option
-    and the SFTPPlus roles having the same name as the Google groups that this user is a member of.
-
-    If the user is associated with Google groups for which there is no configured role in SFTPPlus, those groups are ignored.
-
-    If no Google groups are found for this user matching any existing SFTPPlus role,
-    only the base roles are used.
-
-    If the authenticated user has no associated SFTPPlus roles in Google cloud and `base_roles` is empty, the authentication fails.
-
-    The Google groups are associated with SFTPPlus roles if they have the same name.
-    The matching of the roles is case-sensitive.
+    This option is ignored when `group_association = only-delegated-accounts`.
 
 
 proxy
@@ -322,25 +297,52 @@ proxy
     Leave it empty to use the general proxy configuration.
 
 
-remove_username_suffix
-----------------------
+workspace_names
+---------------
 
 :Default value: Empty
 :Optional: Yes
-:Values: * Text
-         * Multiple values, one value per line.
-:From version: 5.14.0
+:From version: 6.3.0
+:Values: * Google Workspace domains, separated by commas.
 :Description:
-    Suffix of the Google ID username to be removed by SFTPPlus when generating the username used for file transfer operations.
+    Restricts sign-in to users from the listed Google Workspace domains.
+    For example, enter `example.com`, not the organization's display name.
+    An empty list denies all Google sign-ins.
 
-    You can configure SFTPPlus to remove multiple suffixes.
-    Define each suffix that should be removed on a separate line.
-    The first suffix matching the Google username is used,
-    while the remaining are ignored.
+    SFTPPlus compares the domain in Google's verified hosted-domain claim (`hd`) against this list, ignoring case.
+    Matching is exact: listing `example.com` does not allow `other.example.com`.
+    The email address suffix is not used for this check.
+    This restriction applies to delegated accounts, administrators, and accounts using base groups.
 
-    For example, if the Google username is ``Jane.R@sftpplus.example.com``,
-    and you want SFTPPlus to handle the user as ``Jane.R``, you can configure
-    this as ``remove_username_suffix = @sftpplus.example.com``.
+
+account_mapping
+---------------
+
+:Default value: `only-id`
+:Optional: Yes
+:From version: 6.3.0
+:Values: * `only-id`
+         * `name-or-id`
+:Description:
+    Controls how Google identities match `external_account_association` on delegated accounts and administrators.
+    This option is labeled **Google users mapping** in Web Manager.
+    With **Only IDs** (`only-id`), entries must match the verified ID token's `sub` exactly.
+    With **Names or IDs** (`name-or-id`), entries can also match the verified Google email address exactly, including letter case.
+    The email address comes from the ID token's `email` claim, with `email_verified` set to `true`.
+    The user's display name is not used for matching.
+
+    With **Names or IDs**, only delegated file-transfer accounts can additionally match by their local **Name** (`name`) when it equals the verified Google email address exactly.
+    Delegated administrators require a matching `external_account_association` entry; their local **Name** is not used for matching.
+
+    ..  note::
+        `name-or-id` is safe when trusted Google Workspace administrators control primary email address changes and reassignment.
+        Ordinary Workspace users cannot change their own sign-in username or primary email address.
+        Changing a display name does not change the email address used for matching.
+        See Google's `username and email address documentation <https://knowledge.workspace.google.com/admin/users/overview-changing-a-directory-users-name-or-email-address>`_.
+
+        We recommend `only-id` to prevent accidental access changes caused by user renaming or email address reassignment.
+        The user ID remains associated with the same Google account when its email address changes.
+        With `name-or-id`, administrators must review SFTPPlus associations whenever an email address is renamed or assigned to another user.
 
 
 api_scopes

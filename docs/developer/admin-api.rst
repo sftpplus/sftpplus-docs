@@ -150,6 +150,178 @@ Read a component's branch to retrieve its individual option values.
 Properties without read permission are omitted; some parent branches may remain as empty objects.
 
 
+get_connections
+^^^^^^^^^^^^^^^
+
+`get_connections(components_uuid=[], users_uuid=[], peer_ips=[], limit=0)`
+
+A response has this form:
+
+.. code-block:: json
+
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "server_time": 1735689600.0,
+        "has_more": false,
+        "connections": [
+          {
+            "type": "session",
+            "component_uuid": "SERVICE_UUID",
+            "connection_type": "HTTPS Session",
+            "opened_at": 1735689300.0,
+            "connection_uuid": "CONNECTION_REFERENCE",
+            "peer_ip": "192.0.2.10",
+            "peer_port": 54321,
+            "peer_country_code": "US",
+            "peer_country_name": "United States",
+            "peer_asn_number": "ASN15169",
+            "peer_asn_name": "Google LLC",
+            "user_name": "admin",
+            "user_uuid": "USER_UUID",
+            "authentication_uuid": "AUTHENTICATION_UUID",
+            "authentication_name": "Application Accounts"
+          }
+        ]
+      },
+      "error": null
+    }
+
+`server_time` and `opened_at` are Unix timestamps in seconds.
+`type` can be `connection`, `session`, `control`, or `data`.
+`connection_uuid` is a non-secret, stable row identifier, not a session authentication credential.
+The peer port is `0` when unknown; before authentication, the user name and UUID are `Unknown` and authentication fields are `null`.
+
+The `component_uuid` identifies the service that accepted the connection.
+Read that service's configuration to obtain its current name and type.
+Connections can remain active after their service configuration is removed;
+they retain the original service UUID and can still be closed through `close_connections`.
+The `peer_country_*` and `peer_asn_*` fields contain available GeoIP information.
+The server resolves `peer_country_name` from the two-letter country code.
+
+Pass `components_uuid` as a list of service UUIDs to include.
+Pass `users_uuid` as a list of account or administrator UUIDs to include across services.
+Pass `peer_ips` as a list of remote IP addresses to include.
+For example, `components_uuid=["SERVICE_A", "SERVICE_B"]` and `users_uuid=["USER_A", "USER_B"]`
+return connections for either user on either service.
+Omitting a list filter or passing an empty list leaves that filter unset.
+Explicit `null` values are rejected.
+Unknown UUIDs match no connections.
+
+Each value in `peer_ips` matches an IP address exactly, independently of the remote port.
+Connections from any listed address are included, subject to the other filters.
+All supplied filters must match.
+Clients resolve user names, service names, and protocols to UUID lists before requesting filtered results.
+Other display sorting is performed by the client.
+Results always place the oldest connections first.
+`limit` is a nonnegative integer, with `0` returning all matching connections.
+`has_more` is `true` when additional readable connections match the filters beyond the requested limit.
+
+When `users_uuid` or `peer_ips` is a non-empty list,
+the request checks only `read` permission on `/operation/services/`,
+even if `components_uuid` is also supplied.
+Empty user and IP lists leave their filters unset and do not enable global discovery.
+Otherwise, only connections for services with `read` permission on `/operation/services/{UUID}` are returned.
+Services without that permission are omitted, including when their UUIDs are explicitly requested.
+Requests without any UUID or IP filter, including an empty `components_uuid` list,
+also require `read` permission on `/operation/services/`.
+
+An HTTP connection may be associated with its last authenticated session; the session is listed separately while it remains valid, even after its TCP connection closes.
+The session's address is the last source address recorded for a request and respects the service's configured forwarded client header.
+Sessions still expire according to the service's inactivity timeout.
+
+
+close_connections
+^^^^^^^^^^^^^^^^^
+
+`close_connections(connections)`
+
+Closes selected active connections or expires selected authenticated HTTP sessions.
+Pass an object whose keys are service UUIDs and whose values are lists of connection identifiers returned by `get_connections`:
+
+.. code-block:: json
+
+    {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "session_id": "YOUR_SESSION_ID",
+      "method": "close_connections",
+      "params": {
+        "connections": {
+          "SERVICE_A": ["CONNECTION_REFERENCE_1", "CONNECTION_REFERENCE_2"],
+          "SERVICE_B": ["CONNECTION_REFERENCE_3"]
+        }
+      }
+    }
+
+Checks `update` permission on `/operation/services/{UUID}` separately for each requested service.
+A denied service is skipped while permitted services are processed.
+Connections that have already ended are ignored.
+Connections belonging to a removed service can still be closed using their original identifiers.
+The result contains `connections`, `permitted`, and `denied`.
+The `connections` mapping maps each requested service UUID to `true` when at least one connection closure was initiated,
+`false` when access was permitted but no requested connection remained active or a closure failed,
+or an empty list (`[]`) when permission was denied.
+For example, `{"connections": {"SERVICE_A": true, "SERVICE_B": []}, "permitted": 2, "denied": 1}` indicates closure was initiated for `SERVICE_A` and denied for `SERVICE_B`.
+The counts describe authorized and denied connection identifiers, including connections that have already ended.
+
+A cleanup error affects only that selected connection; processing continues for the remaining identifiers.
+When a closure raises an error, the response additionally contains `failed` (the error count)
+and `outcomes`, mapping service UUIDs to connection UUIDs and their statuses:
+`closed`, `not_found`, `denied`, or `failed`.
+A failed cleanup can still abort its socket; `failed` does not imply that the socket remains open.
+Event `50031` includes the failure count and, when nonzero, the same individual outcomes.
+
+After processing each valid request, management event `50032` is emitted when all requested connections were permitted and no closure raised an error.
+If at least one connection was denied or a closure failed, event `50031` is emitted in the failure group instead.
+Both events identify the administrator and record `count` for the number authorized by service permissions.
+Event `50031` also records `denied` for the number rejected by those permissions.
+Duplicate identifiers within a service are counted once.
+The counts include connections that have already ended;
+`count` describes authorization, not the number of active connections closed.
+Empty selections emit event `50032`, with `count` set to zero.
+The normal protocol closure or logout event also records that the administrator closed the connection.
+Active transfers on a closed connection can fail.
+Expiring an HTTP session leaves all HTTP connections open.
+Closing a Web Manager session signs out the administrator using that session.
+
+
+configuration_ini
+^^^^^^^^^^^^^^^^^
+
+`configuration_ini("FAMILY/UUID")`
+
+Returns the applied main configuration as an INI string.
+Pass a component path, such as `services/SERVICE_UUID`, or `server` for the `[server]` section.
+These exports omit the section header.
+Omit `path`, or pass an empty string, to export the full configuration with section headers.
+
+Exports omit `password` options and vault item sections.
+Requests to export individual vault items are rejected.
+The result is for reference only and cannot be used for backup or restore.
+
+Requires `ini` permission.
+See :doc:`Administrator authorization </administration/admin-authorization>` for permission configuration.
+
+
+preview_source_filter
+^^^^^^^^^^^^^^^^^^^^^
+
+`preview_source_filter(expressions, samples)`
+
+Tests draft source file filters against sample paths without saving configuration or accessing files.
+
+Supply `expressions` as an array of matching expressions and `samples` as an array of file names or paths.
+The preview uses the same matching rules as transfers.
+Forward slashes and backslashes separate the file name from its parent path in samples.
+Date expressions use the server's current date and time.
+
+The result contains `results`, an array of objects with `value` and `matched`, and `error`, which is empty for a valid filter.
+An invalid expression returns its explanation in `error` and an empty `results` array, even when no samples were supplied.
+Permission failures use the usual JSON-RPC error response.
+
+
 apply
 ^^^^^
 
@@ -169,6 +341,7 @@ Each change must contain `operation`, `path`, and `value`:
   Include `value: null`.
 
 Paths for `apply` are relative to `configuration`, without a leading slash.
+Use hyphens in component family names, such as `event-handlers` and `vault-items`.
 For example, this request changes a service's port:
 
 .. code-block:: json
@@ -244,9 +417,11 @@ The timestamp is an example Unix timestamp.
 Component operations
 --------------------
 
-For these methods, `family` identifies the component collection, such as `services`, `locations`, `resources`, `transfers`, or `event_handlers`.
-Use the collection name and component `uuid` from `runnables` in the property tree.
+For these methods, `family` identifies the component collection, such as `services`, `locations`, `resources`, `transfers`, or `event-handlers`.
+Use the collection name and component `uuid` from `runnables` in the property tree, replacing underscores in the family name with hyphens.
 Operating a component requires update permission for its operation path.
+The `active_on_node` field returned by start, activate, stop, and restart indicates whether the component is assigned to the current node.
+For transfers, this field is independent of the global startup activation setting.
 
 
 runnable_start
@@ -254,7 +429,8 @@ runnable_start
 
 `runnable_start(family, uuid)`
 
-Starts the component and returns its runtime properties.
+Starts the component and returns its node activation status and runtime properties.
+This manual operation starts the component regardless of its cluster assignment.
 
 For example, start an existing, stopped SFTP service using its UUID in place of `SERVICE_UUID`.
 The service must already have a valid configuration, including its SSH host key and listening address.
@@ -281,10 +457,22 @@ A successful response includes the following runtime properties; other propertie
       "id": 4,
       "result": {
         "uuid": "SERVICE_UUID",
-        "state": "Started"
+        "state": "Started",
+        "active_on_node": true
       },
       "error": null
     }
+
+
+runnable_activate
+^^^^^^^^^^^^^^^^^
+
+`runnable_activate(family, uuid)`
+
+Starts the component only when it is assigned to the current node.
+It ignores the global transfer startup setting.
+When the component is not assigned to the node, the operation succeeds without starting it and returns `active_on_node = false`.
+The response has the same runtime properties as `runnable_start`.
 
 
 runnable_stop
@@ -292,7 +480,7 @@ runnable_stop
 
 `runnable_stop(family, uuid)`
 
-Stops the component and returns its runtime properties.
+Stops the component and returns its runtime properties and node activation status.
 
 
 runnable_restart
@@ -300,7 +488,7 @@ runnable_restart
 
 `runnable_restart(family, uuid)`
 
-Restarts the component and returns its runtime properties.
+Restarts the component and returns its runtime properties and node activation status.
 
 
 runnable_check
@@ -318,6 +506,22 @@ or `trusted-certificates` for a certification authority.
 Its `content_update` contains the PEM text.
 The certificate is used only for this check and is removed afterward, even if the check fails.
 Certificates automatically discovered or pinned during a check are also removed.
+
+
+as2_partner_check
+^^^^^^^^^^^^^^^^^
+
+`as2_partner_check(uuid)`
+
+Validates the saved default sending configuration of an `as2-partner` profile.
+Returns an object with an `error` string;
+an empty string means that no configuration error was found.
+Requires read permission only for the partner profile.
+
+The check validates configuration references and local AS2 sending requirements.
+It does not start a transfer, contact the partner, or deliver a file.
+Save pending edits before requesting the check.
+Verify delivery and MDN processing separately by sending a test file through the transfer.
 
 
 location_browse
@@ -370,19 +574,67 @@ db_fetch
 
 `db_fetch(page=0, limit=100, criteria=null, sorting=null, db_uuid=null)`
 
-Returns `{"data": [...]}` containing matching database rows.
-`page` is a zero-based page number and `limit` is the maximum number of rows returned.
-Set `db_uuid` to a database event handler's UUID, or omit it to query the default analytics database.
-The selected database must be running.
+Input arguments:
+
+* `page`: zero-based page number, defaulting to 0.
+* `limit`: maximum number of rows returned, defaulting to 100.
+* `criteria`: row filters, for example `[[["message", "contains", "login"]]]`.
+  Each condition contains a column name, an operator, and a value.
+  Conditions within a group are combined with OR; groups are combined with AND.
+  Supported operators are `=`, `!=`, `<`, `>`, `<=`, `>=`, and, for text columns, `contains` and `!contains`.
+  Column names depend on the selected database.
+  Omit this argument to return unfiltered rows.
+* `sorting`: a column and an `ASC` or `DESC` order, for example `{"id": "DESC"}`.
+  Omit this argument to use the database's default ordering.
+* `db_uuid`: a database event handler's UUID.
+  Omit this argument to query the default analytics database.
+
+Returns an object with:
+
+* `data`: the matching database rows.
+* `duration`: server-side elapsed time in seconds, including result processing
+  but excluding response serialization and network transfer.
+* `last_id`: the highest stored row ID before the fetch, independent of filters
+  and pagination, or zero when the table is empty.
+  Returned rows never exceed this ID.
+
+Analytics starts automatically; database event handlers must already be running.
 Access requires read permission for the selected log or for reports when using the analytics database.
 
-Use `sorting`, for example `{"id": "DESC"}`, to choose a column and an `ASC` or `DESC` order.
-Use `criteria` to filter rows, for example `[[["message", "contains", "login"]]]`.
-Each condition contains a column name, an operator, and a value.
-Conditions within a group are combined with OR; the groups are combined with AND.
-Supported operators are `=`, `!=`, `<`, `>`, `<=`, `>=`, and, for text columns, `contains` and `!contains`.
-Column names depend on the selected database.
-Omit `criteria` to return unfiltered rows.
+Analytics rows contain the last successful login for each account or administrator on each service.
+Use `[[["account_uuid", "=", "ACCOUNT_UUID"]]]` to select a single account,
+and `{"last_login_successful_timestamp": "DESC"}` to return its most recent logins first.
+The `protocol` and `service_uuid` fields identify the service type and service instance.
+The `last_login_successful_peer` field contains the source IP address.
+The `last_login_successful_country_code`, `last_login_successful_country_name`,
+`last_login_successful_asn_number`, and `last_login_successful_asn_name` fields contain GeoIP information resolved from the currently loaded database when the report is requested.
+These fields are added to query results and are not stored database columns;
+they cannot be used in `criteria` or `sorting`.
+ASN numbers use the `ASN` prefix, for example `ASN15169`.
+Unknown values are empty strings.
+
+
+db_vacuum
+^^^^^^^^^
+
+`db_vacuum(db_uuid)`
+
+Reclaims unused space in a running database event handler.
+The required `db_uuid` identifies that handler; the default analytics database is not supported.
+Access requires update permission for `operation/event-handlers/{UUID}`.
+Unknown UUIDs, other event handler types, stopped handlers,
+and database paths containing symbolic links are rejected.
+
+Returns `{"database_size": 65536, "database_free_size": 0}` after vacuum and the storage refresh complete.
+Both values are in bytes.
+`database_size` is the database file size,
+and `database_free_size` is the space occupied by unused database pages.
+A zero `database_free_size` means there are no unused pages.
+If the handler is stopped while vacuum or the subsequent size refresh is in progress,
+both values are returned as zero because the storage measurements are unavailable.
+
+See :doc:`database storage maintenance </configuration-events/database>`
+for refresh intervals, disk space requirements, and effects on event writes.
 
 
 Blocked IP addresses
@@ -397,7 +649,10 @@ get_blocked_ips
 
 `get_blocked_ips(uuid, pattern)`
 
-Returns entries containing `source_ip`, `failure_count`, and `last_failure`.
+Returns entries containing `source_ip`, `failure_count`, `last_failure`, and `banned_since`,
+plus `country_code`, `country_name`, `asn_number`, and `asn_name`.
+Unknown GeoIP values are empty strings.
+ASN numbers use the `ASN` prefix.
 A pattern of at least three characters matches addresses containing that text.
 A shorter pattern, including an empty string, returns up to ten of the most recently blocked addresses.
 
@@ -417,7 +672,10 @@ For example, find addresses containing `192.0.2`, replacing `POLICY_UUID` with t
     }
 
 A successful response with one matching address is shown below.
-`last_failure` is a Unix timestamp; the count and timestamp depend on recorded authentication failures.
+`last_failure` and `banned_since` are Unix timestamps.
+The count and timestamps depend on recorded authentication failures.
+`banned_since` records when the IP reached the ban threshold and remains unchanged by further failed attempts during the ban.
+If the original ban time is unknown, the current time is recorded when the ban is first listed.
 
 .. code-block:: json
 
@@ -428,7 +686,12 @@ A successful response with one matching address is shown below.
         {
           "source_ip": "192.0.2.10",
           "failure_count": 5,
-          "last_failure": 1789430400.0
+          "last_failure": 1789430400.0,
+          "banned_since": 1789430400.0,
+          "country_code": "",
+          "country_name": "",
+          "asn_number": "",
+          "asn_name": ""
         }
       ],
       "error": null
@@ -772,3 +1035,74 @@ A successful response is:
       "result": null,
       "error": null
     }
+
+
+Analytics dashboard
+-------------------
+
+Call `get_analytics_dashboard` with empty parameters to retrieve recorded activity from the default analytics resource for the last 7 days.
+Pass `uuid` and `family` together to restrict totals, daily values, and comparisons to a service, location, transfer, or account.
+The required `family` value for a selected UUID is `service`, `location`, `transfer`, or `account`.
+This keeps histories separate when an account UUID matches a component UUID.
+Omitting `uuid`, or using `null` or an empty string, includes recorded services and locations.
+The optional `range` parameter accepts:
+
+* `7d`: 7 days (the default).
+* `14d`: 14 days.
+* `31d`: 31 days.
+* `6m`: 6 calendar months.
+* `1y`: 1 calendar year.
+* `2y`: 2 calendar years.
+
+Transfer counters are excluded from these combined totals, daily values, and comparisons to avoid counting location activity again.
+Passing a transfer UUID returns that transfer's own counters.
+An unknown UUID returns an error if it matches neither a configured item nor recorded history.
+
+Configured components and accounts without recorded activity return zero values.
+Account results combine activity across services.
+Recorded account history remains available by UUID until its retention period expires.
+Deleted service, location, and transfer history is removed at the next metrics rollup.
+
+It requires read permission for `/operation/resources/DEFAULT-ANALYTICS` and a running analytics resource.
+This permission reveals aggregate activity and selected history for services, locations, transfers, and accounts, including accounts for which the administrator has no direct read permission.
+
+Each metric has `enable_metrics_analytics` set to `true` or `false`, matching the running resource configuration.
+When it is `false`, local history is unavailable.
+The other fields contain zero values, including a zero-valued day for every date in the selected range, regardless of the requested UUID.
+This setting does not affect Prometheus metrics.
+
+The result contains these entries:
+
+* `files_success`
+* `files_failed`
+* `bytes_sent`
+* `bytes_received`
+* `bytes_sent_success`
+* `bytes_received_success`
+* `bytes_sent_failed`
+* `bytes_received_failed`
+* `connections_total`
+* `connections_active`
+* `auth_success`
+* `auth_failed`
+
+The `bytes_sent` and `bytes_received` entries include both successful and failed operations; the outcome-specific entries separate them.
+
+Each metric entry contains:
+
+* `current`: the value for the selected server-local calendar date range, including today, ending at the request time.
+* `previous`: the value for the immediately preceding interval, ending at the matching server-local time of day.
+  For `7d`, `14d`, and `31d`, it spans the same number of calendar days.
+  For `6m`, `1y`, and `2y`, it spans the same number of calendar months, which may have a different number of days from `current`.
+* `days`: one object per calendar date in the selected range, with a `date` in `YYYY-MM-DD` format and a numeric `value`, including zero values for days without activity.
+* `change_percent`: the comparison of `current` with `previous`; `null` when only the current period has activity, and `0` when both periods are empty.
+* `enable_metrics_analytics`: whether local metrics history is enabled.
+
+Dashboard date boundaries follow the server's local time zone.
+Hourly aggregates start at UTC hour boundaries; their bucket start determines their local date when they become daily aggregates.
+In time zones with fractional-hour UTC offsets, this can place activity near local midnight on an adjacent date.
+Rollups do not make special adjustments for daylight saving changes.
+
+Counts represent service and location operations; receiving a file and sending it are separate operations.
+
+`connections_active` is a gauge: daily values show the highest observed active connection count, while `current` and `previous` are the peaks in their respective periods.

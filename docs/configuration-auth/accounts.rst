@@ -1,10 +1,9 @@
 Accounts configuration
 ======================
 
-SFTPPlus can be configured to allow both `application` and
-`operating system` accounts supplied by third party identity providers.
+SFTPPlus supports application accounts, operating system accounts,
+and delegated accounts authenticated by an identity provider.
 
-..  contents:: :local:
 
 
 Introduction
@@ -53,7 +52,13 @@ Adding a new account via Web Manager
 Accounts can be added or changed via Web Manager.
 Options will differ depending on which account type is used.
 
-..  image:: /static/gallery/gallery-add-account.png
+..  figure:: /static/gallery/gallery-add-account-light.png
+    :figclass: light-only
+    :alt: Adding the JaneR account in Web Manager, light theme.
+
+..  figure:: /static/gallery/gallery-add-account-dark.png
+    :figclass: dark-only
+    :alt: Adding the JaneR account in Web Manager, dark theme.
 
 
 Adding a new account via text configuration
@@ -163,17 +168,52 @@ folder as the one provided by the operating system.
 Or it can be configured to use a custom home folder, specific for file transfer
 operations.
 
-The server allows the authentication of operating system accounts not defined
-in the configuration file.
-These accounts are associated with the `DEFAULT_GROUP` group, and the
-group's properties are applied.
+By default, the OS authentication method allows accounts not defined in the SFTPPlus configuration,
+subject to its `allowed_groups` restrictions.
+Set its `allow_only_configured_users` option to `Yes`
+to require an account configured with `type = os` for each file-transfer user.
+Accounts without explicit SFTPPlus configuration use the group association rules
+configured for the OS authentication method.
 
 For Domain Controller accounts, the username must be provided in the
 user principal name (UPN) format: `USERNAME@EXAMPLE.COM`
 
 
-Configuration options available to all account types
-----------------------------------------------------
+.. _delegated-account-configuration:
+
+Delegated account configuration
+--------------------------------
+
+A delegated account is configured in SFTPPlus and delegates authentication to an identity provider.
+SFTPPlus defines the account's groups, home folder, and access permissions.
+
+Set `type = delegated`.
+Any authentication method supporting delegated identities can use this configuration when its verified identity matches `external_account_association`.
+
+For Google Identity, replace the example user ID `123456789012345678901` below with the user's actual Google ID.
+See :ref:`google-identity-user-id` for lookup instructions.
+This example uses the default `account_mapping = only-id`::
+
+    [accounts/514e5b73-e9a4-46ce-a9c0-96c3d7eabf3b]
+    name = jane@example.com
+    enabled = yes
+    type = delegated
+    external_account_association = 123456789012345678901
+    groups = ccac2941-261d-4797-af5f-b4fd1453bf59
+    home_folder_path = /srv/transfers/jane
+    default_permissions = allow-read, allow-write
+    source_ip_filter =
+
+..  FIXME:5585:
+    Remove this distinction once all account types use `groups` instead of `group`.
+
+..  note::
+    Delegated accounts use `groups` to list their group UUIDs.
+    The `group` option used by other account types is not supported.
+
+
+Common account configuration options
+-------------------------------------
 
 Most of the configuration options available for an account are optional.
 When a configuration option is not explicitly defined inside an account
@@ -257,12 +297,60 @@ type
 :From version: 1.6
 :Values: * `application`
          * `os`
+         * `delegated` (since 6.3.0)
 :Description:
     This option specifies the type of the account.
 
     * Accounts of type `application` are defined entirely by the server
     * Accounts of type `os` are defined in the operating system, but
       some more attributes can be added when used in SFTPPlus.
+    * Accounts of type `delegated` are authenticated by an identity provider,
+      with access permissions defined in SFTPPlus.
+
+    ..  warning::
+        In cluster mode, do not manually change an account's `type` in the INI file without also assigning a new UUID to its `accounts/UUID` section.
+        Cluster synchronization does not change the type of an existing account with the same UUID.
+        Nodes can retain the previous account type and its local credentials.
+
+        Update any references to the old UUID and synchronize all nodes so that the old account is removed and the replacement is created.
+
+
+external_account_association
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+:Default value: Empty
+:Optional: Yes
+:From version: 6.3.0
+:Values: * Remote user ID or username, one per line.
+:Description:
+    Explicit external identities associated with this delegated account.
+    The authentication method's `account_mapping` controls whether usernames are accepted alongside IDs.
+    Google Identity uses the ID token's `sub` as the remote user ID.
+    With **Google users mapping** set to **Names or IDs** (`account_mapping = name-or-id`), entries can also match the verified Google email address exactly.
+    See :ref:`google-identity-user-id` for lookup instructions.
+    Prefer IDs because usernames can change or be reassigned.
+
+    With **Names or IDs**, the local **Name** (`name`) can also match the verified Google email address exactly.
+    This additional match applies only to delegated file-transfer accounts.
+
+    ..  note::
+        This option is available only for delegated accounts.
+
+
+groups
+^^^^^^
+
+:Default value: `DEFAULT_GROUP`
+:Optional: Yes
+:From version: 6.3.0
+:Values: * Group UUID.
+         * Comma-separated list of group UUIDs.
+:Description:
+    Groups associated with a delegated account, in priority order.
+    The first group supplies inherited account settings.
+
+    ..  note::
+        This option is available only for accounts with `type = delegated`.
 
 
 group
@@ -276,6 +364,10 @@ group
 :Description:
     This option specifies the group or the list of groups to which this account
     is associated.
+
+    ..  note::
+        This option is available for application and operating system accounts.
+        Delegated accounts use `groups` instead.
 
     The first configured group is considered the primary group.
 
@@ -392,6 +484,10 @@ file_write_size
          * `Inherit`
 
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     Maximum size in bytes allow when writing / uploading data for a single file.
 
     Set to `inherit` to use the limit defined in the primary group associated
@@ -410,6 +506,10 @@ required_credentials
          * `any`
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     This defines the set of valid credentials required for authenticating this
     account.
 
@@ -441,6 +541,10 @@ ssh_authorized_keys_path
          * Empty
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     This option specifies whether or not the server will permit
     access using a list of public SSH keys retrieved from the specified file
     or from any file found inside the specified directory path.
@@ -500,10 +604,13 @@ ssh_authorized_keys_content
         [accounts/92ad5b32-d8d7-4ed8-94e1-dbb9f01383f4]
         ssh_authorized_keys_content =
             ssh-rsa KEY_CONTENT_1 user1@comment
-            ssh-dsa KEY_CONTENT_2 user2@comment
+            ecdsa-sha2-nistp256 KEY_CONTENT_2 user2@comment
 
     ..  warning::
-        Public keys must be configured, one key per line and in OpenSSH format.
+        When configuring multiple public keys, use one key per line in OpenSSH format.
+
+    For Web Manager instructions, see
+    :ref:`SSH key authentication <operation-sftp-ssh-key-authentication>`.
 
 
 source_ip_filter
@@ -536,6 +643,10 @@ allow_certificate_authentication
          * `No`
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     Allow this account to authenticate using SSL certificates.
 
     Certificates need to be issued using the same Common Name field (CN) as
@@ -546,68 +657,6 @@ allow_certificate_authentication
 
     When this option is set to `Inherit`, the value defined for the account's
     primary group will apply.
-
-
-as2_require_http_authentication
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:Default value: Inherit
-:Optional: Yes
-:From version: 4.9.0
-:Values: * Yes
-         * No
-         * Inherit
-:Description:
-    This defines whether the AS2 partner is required to perform
-    HTTP authentication together with the incoming AS2 message request.
-
-    Set it to `No` to allow receiving AS2 from non-authenticated HTTP
-    connections.
-    SFTPPlus will still validated the signature and encryption of the
-    received AS2 message.
-
-    For increased security, we recommend setting this to `Yes`.
-
-
-as2_trusted_certificates
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-:Default value: Empty
-:Optional: Yes
-:From version: 5.21.0
-:Values: * UUID of a *trusted-certificates* vault item
-         * Empty
-:Description:
-    This option specifies the trusted certificates used to validate signatures for received files.
-
-    The certificates are configured as vault item UUID.
-
-    Most of the time, the vault item will contain a single certificate.
-
-    Multiple certificates are usually configured when an existing certificate is about to expire and there is a transition period in which both
-    the existing certificate and a new certificate might be used.
-
-    For asynchronous MDNs requests,
-    the configured certificates are used to validate and authenticate the remote MDN receiver server.
-
-
-as2_async_mdn_https_trusted_certificates
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-:Default value: `disabled`
-:Optional: Yes
-:From version: 5.21.0
-:Values: * UUID of a *trusted-certificates* vault item
-         * Empty
-         * `disabled`
-:Description:
-    This is used to configure the list of certificates authorities for validating the remote HTTPS server during an asynchronous MDN response.
-
-    The list of certificates is configured as a vault item UUID.
-
-    When this configuration is left empty, the async MDN are rejected.
-
-    Set as `disabled` to disable validating the remote peer's certificates.
 
 
 default_permissions
@@ -710,10 +759,14 @@ amend_write_name
          * `Inherit`
          * Empty
 :Description:
-    This configurations adds the option to transparently amend the file
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
+    This configuration adds the option to transparently amend the file
     name used during a file write request (write new file or append).
 
-    Set it to `uuid-prefix` to have an UUID version 4
+    Set it to `uuid-prefix` to have a UUID version 4
     prefixed to the file name.
 
     Remote clients are unaware of the file name being changed.
@@ -747,6 +800,10 @@ create_home_folder
          * `No`
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     This option specifies whether or not the server should create
     the home folder for an account, in the case that it is missing.
 
@@ -781,6 +838,33 @@ create_home_folder
         custom home folder paths.
 
 
+disable_on_inactivity
+^^^^^^^^^^^^^^^^^^^^^
+
+:Default value: `inherit`
+:Optional: Yes
+:From version: 4.32.0
+:Values: * Number of days.
+         * `Inherit`
+:Description:
+    Number of days after which the account is automatically disabled,
+    if there was no successful authentication for it.
+
+    ..  note::
+        This option is available for application and delegated accounts.
+
+    When set to `0`, the account is never disabled.
+
+    When this option is set to `Inherit`, the value defined for the account's
+    primary group is applied.
+
+    ..  note::
+        The condition under which the account is auto-disabled is also controlled by the `account_auto_disable_grace_interval` option,
+        from the `analytics` resource.
+        If the account was recently changed, it is not automatically disabled,
+        even if there are no recent logins.
+
+
 Configuration options available to application accounts
 -------------------------------------------------------
 
@@ -808,7 +892,8 @@ password
     even if the `enabled` option is set to `yes`.
 
     ..  note::
-        The `password` is ignored for accounts of `type` `os`.
+        This option is available only for application accounts.
+        Manage passwords for delegated accounts with the identity provider.
 
 
 multi_factor_authentication
@@ -820,6 +905,10 @@ multi_factor_authentication
 :Values: * OTP Authentication URL
          * Empty.
 :Description:
+    ..  note::
+        This option is available only for application accounts.
+        Manage multi-factor authentication for delegated accounts with the identity provider.
+
     This option specifies the One-Time Password shared secret associated
     with this account, stored as an `otpauth://` URI, as defined by
     the `Google Authenticator Key URI Format
@@ -838,6 +927,9 @@ password_lifetime
 :Values: * Number of days.
          * `Inherit`
 :Description:
+    ..  note::
+        This option is available only for application accounts.
+
     Number of days for which a password is valid.
 
     Once a new password is set, it is valid for the configured number of
@@ -855,30 +947,6 @@ password_lifetime
         `allow_own_password_change` is enabled in the associated group.
 
 
-disable_on_inactivity
-^^^^^^^^^^^^^^^^^^^^^
-
-:Default value: `inherit`
-:Optional: Yes
-:From version: 4.32.0
-:Values: * Number of days.
-         * `Inherit`
-:Description:
-    Number of days after which the account is automatically disabled,
-    if there was no successful authentication for it.
-
-    When set to `0`, the account is never disabled.
-
-    When this option is set to `Inherit`, the value defined for the account's
-    primary group is applied.
-
-    ..  note::
-        The condition under which the account is auto-disabled is also controlled by the `account_auto_disable_grace_interval` option,
-        from the `analytics` resource.
-        If the account was recently changed, it is not automatically disabled,
-        even if there are no recent logins.
-
-
 home_folder_delete_on_expire
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -887,6 +955,10 @@ home_folder_delete_on_expire
 :From version: 5.25.0
 :Values: * Number of seconds.
 :Description:
+    ..  note::
+        This option is not available for delegated accounts.
+        Their home folders are not automatically deleted on expiration.
+
     Number of seconds after the account expiration time when the account home
     folder is deleted.
 
@@ -911,6 +983,9 @@ last_password_update
 :From version: 3.46.0
 :Values: * Unix timestamp
 :Description:
+    ..  note::
+        This option is available only for application accounts.
+
     Unix timestamp for the time of the last password change.
 
     ..  note::
@@ -936,6 +1011,10 @@ lock_in_home_folder
          * `No`
          * `Inherit`
 :Description:
+    ..  note::
+        This option can be configured only for operating system accounts.
+        Application and delegated accounts are always locked inside their home folders.
+
     Specify whether to restrict file system access to the account's
     home folder.
     When accounts are locked inside the home folder, access to
@@ -953,6 +1032,10 @@ create_home_folder_owner
          * `${DEFAULT_OS_USER}`
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     When the server is configured to automatically create missing home
     folders, this option specifies who should be the owner of the newly
     created folder.
@@ -974,6 +1057,10 @@ create_home_folder_group
          * `${DEFAULT_OS_GROUP}`
          * `Inherit`
 :Description:
+    ..  note::
+        This option cannot be configured per account for delegated accounts.
+        Delegated accounts inherit this setting from their primary group.
+
     When the server is configured to automatically create missing home
     folders, this option specifies what group should be associated with the
     newly created folder.

@@ -1,7 +1,6 @@
 Getting Started with SFTPPlus on Windows
 ========================================
 
-..  contents:: :local:
 
 
 Download and installation steps

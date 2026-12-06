@@ -6,7 +6,6 @@
 Using WinSCP Client and SFTPPlus Server
 #######################################
 
-..  contents:: :local:
 
 
 SFTPPlus MFT Server is compatible with any client software,

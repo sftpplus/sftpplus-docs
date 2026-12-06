@@ -1,7 +1,6 @@
 macOS Installation
 ==================
 
-..  contents:: :local:
 
 
 Overview

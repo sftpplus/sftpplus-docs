@@ -7,7 +7,6 @@ service.
 SFTPPlus provides two ways for securing FTP transfers - explicit FTPS and
 implicit FTPS.
 
-..  contents:: :local:
 
 
 Explicit FTPS
@@ -253,6 +252,30 @@ ftps_force_secured_command_channel
     is always enforced due to protocol specification.
 
     In SFTPPlus version 4 and older, the default value was `No`.
+
+
+ftps_require_data_shutdown
+--------------------------
+
+:Default value: `No`
+:Optional: Yes
+:Values: * `Yes`
+         * `No`
+:From version: 6.3.0
+:Description:
+    Require the client's TLS `close_notify` notification to confirm upload completion.
+    This applies to protected data connections for both explicit and implicit FTPS.
+    When enabled, a missing notification causes upload failure event `10079`
+    and FTP reply `426`, even if all intended file content arrived.
+    Without temporary uploads, data already written to the destination file is retained.
+    For accounts with temporary uploads enabled, the failed upload
+    is removed instead of being renamed to the destination file.
+
+    When disabled, closing the data connection without a TLS shutdown notification
+    does not by itself cause the upload to fail.
+    This preserves compatibility with clients that omit the notification.
+
+    Plain FTP and unprotected FTPS data connections are unaffected.
 
 
 ftps_require_session_reuse

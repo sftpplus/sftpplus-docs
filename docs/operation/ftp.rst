@@ -1,7 +1,6 @@
 FTP/FTPS Usage
 ==============
 
-..  contents:: :local:
 
 
 Introduction
@@ -13,6 +12,83 @@ and behaviour of the FTP commands implemented by the FTP service/server.
 The FTP/FTPS implementation is designed to follow the RFCs as much as possible
 and mimic the behaviour found in the VSFTPD implementation without sharing
 any source code.
+
+
+Closing connections as an administrator
+---------------------------------------
+
+The :doc:`Web Manager connections report </administration/admin-web-console>`
+lists FTP and FTPS control and data connections separately.
+
+Closing a control connection also closes all of its associated data connections,
+interrupting any active transfers and ending the client's FTP session.
+
+Closing only a data connection interrupts its transfer but leaves the control connection open.
+The client can continue sending commands and establish another data connection
+without logging in again.
+
+Administrative closure reports interrupted uploads and downloads as failed,
+regardless of whether the connection uses TLS or requires a TLS shutdown notification.
+The server emits upload failure event `10079` or download failure event `10070`,
+along with data connection failure event `10031`,
+and returns `426` if the control connection is still available.
+With temporary uploads enabled, the partial upload is removed instead of being published.
+Otherwise, bytes already written to the destination file remain.
+
+Completed transfers retain their successful result after administrative closure.
+FTP uploads have no declared file length, so receiving bytes alone does not prove completion.
+The client must end the data stream.
+For FTPS, a received TLS shutdown notification confirms completion
+even if the underlying TCP connection has not yet closed.
+
+
+Detecting unfinished uploads
+----------------------------
+
+FTP uses one connection for commands and replies,
+and a separate data connection for the file content.
+In the standard stream mode used by SFTPPlus,
+the client uploads a file by sending its bytes and then closing the data connection.
+This connection closure tells the server that the file has ended,
+as defined in `RFC 959, section 3.4.1 <https://www.rfc-editor.org/rfc/rfc959#section-3.4.1>`_.
+If no other error is detected, the server considers the upload successful
+and sends a `226` reply over the command connection.
+The client does not send a separate FTP message confirming that it uploaded
+the complete file.
+
+This makes incomplete uploads difficult to detect with plain FTP.
+If the client crashes during an upload, the resulting data connection closure
+can look the same to the server as a normal end of file.
+The server can therefore report success even though it received only part of the file.
+Connection closure alone does not tell the server whether all the intended bytes arrived.
+
+When `ftps_require_data_shutdown` is set to `Yes`,
+SFTPPlus requires the client's TLS `close_notify` notification to confirm
+that the client has finished sending data over a TLS-protected data connection.
+This applies to both explicit and implicit FTPS.
+
+If the data connection closes without this notification,
+SFTPPlus reports the upload as failed with event `10079` instead of the
+successful upload event `10078`.
+The data connection emits event `10031` instead of `10030`,
+and the FTP command returns `426` if the control connection is still available.
+
+Without temporary uploads, data already written to the destination file is retained.
+For accounts with temporary uploads enabled, the failed upload
+is removed instead of being renamed to the destination file.
+See :ref:`temporary-upload-names` for details.
+
+With `ftps_require_data_shutdown` enabled,
+clients that close the data socket without completing TLS shutdown
+will therefore have their uploads reported as failed,
+even if they sent all the intended bytes.
+Use a client that completes TLS shutdown before closing the data connection.
+
+..  note::
+    If a client sends only part of the source file and then completes TLS shutdown,
+    SFTPPlus considers the upload successful.
+    The TLS shutdown indicates only that the client ended its TLS stream cleanly.
+    SFTPPlus cannot determine whether the source file contains additional data.
 
 
 Available FTP server commands
@@ -37,7 +113,7 @@ the exact RFC associated with a command.
 * `EPSV` Request an extended passive connection. RFC 2428
 * `FEAT` Advertise the features supported by the server. RFC 2389
 * `LANG` Negotiate language to present server greetings and the textual part
-  of command responses. RFC 2640. Only Enligsh is supported.
+  of command responses. RFC 2640. Only English is supported.
 * `LIST` List a directory on the server using a format similar to the Unix
   `ls` command.
 * `MDTM` File Modification Time. With support for setting the modification
@@ -590,39 +666,6 @@ and enables SSL-based authentication::
 
     enable_password_authentication = no
     enable_ssl_certificate_authentication = Yes
-
-
-User password change
---------------------
-
-You can configure an account to allow updating its own password.
-When enabled, users can change their password over the FTP and FTPS protocol
-using the `SITE PSWD` command.
-
-To change the password, users must provide the current password.
-
-When changing the password, both current and new passwords are provided in
-text format.
-
-Here is an example of changing the current password
-`correcthorsebatterystaple` to new password `Ltime@go-inag~faaa!`::
-
-    SITE PSWD correcthorsebatterystaple Ltime@go-inag~faaa!
-
-If the current or new password contains a space character, both passwords need
-to be enclosed in double quotes and separated by a single space.
-The double quotes characters from the password does not need to be
-escaped in any way:
-
-Here is an example of changing current password `Ex1st"n0w"` with
-`Wow doestcst`. Note that the current password contains double quotes
-characters::
-
-    SITE PSWD "Ex1st"n0w"" "Wow doestcst"
-
-..  note::
-    The current or new passwords can't contain the `" "` string
-    (double quotes followed by one space, followed again by double quotes).
 
 
 Load Balancer

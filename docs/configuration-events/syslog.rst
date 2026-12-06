@@ -4,7 +4,6 @@ Syslog
 To configure an event handler which sends events to a Syslog server, use
 the type `syslog`.
 
-..  contents:: :local:
 
 
 Introduction

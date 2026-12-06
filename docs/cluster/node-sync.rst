@@ -1,7 +1,6 @@
 Cluster synchronization
 =======================
 
-..  contents:: :local:
 
 
 Introduction
@@ -165,6 +164,7 @@ node_name
     An optional name for this node within the pool.
 
     The node advertises this name to the controller when authenticating.
+    The controller rejects node logins without an advertised name.
     Leave it empty to use the hostname reported by the local operating system, without a DNS lookup.
     Only the first 40 characters are sent to the controller and recorded as the `instance_name` in the activity log.
     Choose a distinct name for each node in the pool so that you can identify its activity.

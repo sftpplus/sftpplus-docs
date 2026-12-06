@@ -1,7 +1,6 @@
 Cluster operation
 =================
 
-..  contents:: :local:
 
 
 Introduction
@@ -200,6 +199,8 @@ This is intended to be used in the following scenarios:
     As long as the controller is not available, those changes are kept on the node.
     As soon as the controller is available again, those changes are discarded.
 
+
+.. _cluster-audit-events:
 
 Audit events
 ------------

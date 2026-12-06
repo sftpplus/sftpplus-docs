@@ -9,7 +9,6 @@
 Hardening SFTPPlus Deployments
 ==============================
 
-..  contents:: :local:
 
 
 Introduction

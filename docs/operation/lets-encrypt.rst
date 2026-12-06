@@ -1,7 +1,6 @@
 Let's Encrypt Certificate Automation
 ====================================
 
-..  contents:: :local:
 
 
 General description
@@ -34,7 +33,7 @@ This page focuses on the implementation and operation of SFTPPlus'
 Let's Encrypt ACME client.
 For configuration information, refer to the dedicated
 :doc:`Let's Encrypt configuration reference
-</configuration/resources>` page.
+</configuration/lets-encrypt>` page.
 
 SFTPPlus acts as an embedded `certbot`.
 Installing `certbot` is not required.

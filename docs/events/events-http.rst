@@ -100,12 +100,15 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 40007
 ^^^^^
 
-:Message: HTTP(S) access started at "%(real_path)s" as "%(virtual_path)s".
-:Groups: authentication, authenticated, success, http
+:Message: HTTP(S) access started at "%(real_path)s" as "%(virtual_path)s" using %(api_method)s.
+:Groups: authentication, authentication-success, authenticated, success, http
 :Log level: `info`
 :From version: 1.8.0
 :Description: None
 :Data:
+  :api_method: API method used for the access.
+
+
   :real_path: Path on the server's filesystem where session was initiated.
 
 
@@ -210,7 +213,7 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 :Groups: authenticated, informational, http
 :Log level: `trace`
 :From version: 5.2.0
-:Description: None
+:Description: Replaced by event 40037, with timeout information in its reason field.
 :Data:
   :timeout: Number of seconds of inactivity after which the session expired.
 
@@ -432,7 +435,7 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 ^^^^^
 
 :Message: Successful Prometheus response in %(duration)ss.
-:Groups: authenticated, informational, local-manager
+:Groups: administration, informational
 :Log level: `trace`
 :From version: 6.1.0
 :Description: Emitted after the metrics response is finalized.
@@ -458,7 +461,7 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 ^^^^^
 
 :Message: Client session was re-authenticated since previous credentials were no longer accepted by the server.
-:Groups: authenticated, informational, http, client-side
+:Groups: authenticated, informational, authentication-success, http, client-side
 :Log level: `trace`
 :From version: 3.27.0
 :Description: None
@@ -540,11 +543,15 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 40037
 ^^^^^
 
-:Message: Closing the HTTP session.
+:Message: Closing the HTTP session. %(reason)s
 :Groups: authenticated, informational, http
 :Log level: `trace`
 :From version: 3.37.0
 :Description: None
+:Data:
+  :reason: Additional reason for closing the HTTP session.
+
+
 
 
 
@@ -1135,7 +1142,7 @@ HTTP / HTTPS / AS2 / REST / Cloud events
 ^^^^^
 
 :Message: Failed to generate Prometheus response. %(details)s
-:Groups: authenticated, failure, failure-critical, local-manager
+:Groups: administration, failure, failure-critical
 :Log level: `critical`
 :From version: 6.1.0
 :Description: The metrics response could not be completed.

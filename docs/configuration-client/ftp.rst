@@ -1,7 +1,6 @@
 FTP
 ===
 
-..  contents:: :local:
 
 
 Introduction

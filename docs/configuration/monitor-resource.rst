@@ -1,7 +1,6 @@
 Local file system monitor
 =========================
 
-..  contents:: :local:
 
 
 Introduction

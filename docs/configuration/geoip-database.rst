@@ -2,13 +2,18 @@ IP geolocation database
 =======================
 
 SFTPPlus uses a bundled database to identify the estimated country and autonomous system (AS) associated with public IPv4 and IPv6 addresses.
-The Web Manager activity log displays this information for newly recorded events.
+The Web Manager displays this information in newly recorded activity log events,
+successful login reports, application account and administrator login records, and security policy blocked IP lists.
 Event handlers can access it through `account.peer.country_code`, `account.peer.asn_number`, and `account.peer.asn_name`.
 Private addresses and addresses without matching information have empty values.
 IP geolocation is an estimate and does not identify a person's location.
 
 Lookups run locally and do not send IP addresses to an external service.
-The database uses the `user-country` and `origin-asn` datasets from `ip-location-db <https://github.com/sapics/ip-location-db>`_, published under the `PDDL v1.0 licence <https://opendatacommons.org/licenses/pddl/1-0/>`_.
+IP address data is powered by `IPinfo <https://ipinfo.io>`_.
+The database is derived from `IPinfo Lite <https://ipinfo.io/developers/ipinfo-lite-database>`_
+and distributed under the `Creative Commons Attribution-ShareAlike 4.0 International licence <https://creativecommons.org/licenses/by-sa/4.0/>`_.
+SFTPPlus extracts the country and ASN data and converts it to its local database format.
+This licence applies to the IP geolocation database.
 The bundled database is updated with each new SFTPPlus release.
 
 Country names are reviewed whenever the bundled database is updated for a release.
@@ -16,6 +21,11 @@ If an upstream update introduces a country code without a name, release preparat
 Release preparation also fails if the name list includes a code absent from the refreshed bundled database.
 
 Existing activity log entries retain their recorded information.
+Login reports and blocked IP lists resolve GeoIP details from the currently loaded database when requested.
+Updating the loaded database therefore changes the geographic information displayed for existing login records and bans.
+Updating the database can change country assignments and the country codes or ASNs available to access rules.
+Existing databases remain supported in version 1 format.
+An existing custom database remains selected until it is updated or removed.
 
 Country and ASN access rules
 ----------------------------
@@ -44,7 +54,10 @@ See :doc:`authentication rules </configuration-auth/authentication>` for account
 Updating and inspecting the database
 ------------------------------------
 
-To download and validate the latest database, run the command for your platform:
+To download and validate the latest database,
+set the `IPINFO_TOKEN` environment variable to your IPinfo access token,
+available from your `IPinfo account dashboard <https://ipinfo.io/dashboard>`_.
+Run the command for your platform:
 
 .. tab-set::
 
@@ -52,12 +65,14 @@ To download and validate the latest database, run the command for your platform:
 
       .. code-block:: text
 
+         export IPINFO_TOKEN='your-ipinfo-token'
          bin/admin-commands.sh geoip-update
 
    .. tab-item:: Windows
 
       .. code-block:: text
 
+         set "IPINFO_TOKEN=your-ipinfo-token"
          admin-commands.bat geoip-update
 
 The command reports when the update starts and shows download, validation, and publication progress.
@@ -70,7 +85,7 @@ If publication fails, the command restores the existing database from the backup
 If `run/geoip_lite.db` is a directory, the command fails before downloading any data.
 
 The bundled database is unchanged.
-The update is published only after all downloaded files and the resulting database have been validated.
+The update is published only after the downloaded file and the resulting database have been validated.
 
 Restart SFTPPlus to use the updated database.
 
@@ -105,7 +120,7 @@ For example, the output can look like this:
     IP: 8.8.8.8
     Country: US
     Country name: United States
-    Country range: 8.3.128.0 - 8.10.5.255
+    Country range: 8.6.22.0 - 8.10.5.255
     ASN: ASN15169
     ASN name: Google LLC
     ASN range: 8.8.8.0 - 8.8.8.255

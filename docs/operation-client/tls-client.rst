@@ -1,7 +1,6 @@
 TLS client configuration
 ========================
 
-..  contents:: :local:
 
 
 Introduction

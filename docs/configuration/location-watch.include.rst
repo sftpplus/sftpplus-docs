@@ -61,31 +61,8 @@ source_filter
 :Default value: Empty
 :Optional: Yes
 :From version: 2.10.0
-:Values: * `Globbing expression containing wildcard characters`.
-         * `Regular expression`
+:Values: * Matching expressions, one per line.
          * Empty
 :Description:
-    It can be configured using a
-    `Globbing expression
-    <http://en.wikipedia.org/wiki/Glob_%28programming%29>`_ or
-    `regular expression <http://en.wikipedia.org/wiki/Regular_expression>`_.
-
-    It defines the pattern used to select source files to be transferred.
-    For more details about the syntax used by this configuration option see the
-    :doc:`matching expression documentation.</configuration/matching-expression>`
-
-    Only files matching the expression will be transferred.
-
-    A globbing expression can contain multiple file mask filtering rules,
-    separated by the pipe character `|`.
-
-    If a globbing expression doesn't include path separators,
-    it only matches the file name.
-    The parent path is ignored.
-
-    When using regular expressions, only file names are matched.
-
-    Leave it empty to transfer all files.
-
-    Since 4.16.0, the globbing expression can be used to filter based on
-    the full file path, not only on the file name part.
+    Selects source files using :doc:`matching expressions </configuration/matching-expression>`.
+    Leave empty to select all source files.

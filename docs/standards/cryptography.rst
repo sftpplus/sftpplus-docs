@@ -11,7 +11,6 @@ Supported Cryptographic Standards
 This page describes the cryptography method, protocols, and algorithms
 supported by SFTPPlus.
 
-..  contents:: :local:
 
 
 SFTPPlus provides an easy configuration option for both the `ssl_cipher_list`
@@ -241,6 +240,7 @@ These are listed below according to preference::
     # See RFC for current recommendation (check updates).
     # This is based on:
     # https://tools.ietf.org/id/draft-ietf-curdle-ssh-kex-sha2-09.html
+    mlkem768x25519-sha256
     curve25519-sha256 (with OpenSSL 1.1.1 or newer)
     curve25519-sha256@libssh.org (with OpenSSL 1.1.1 or newer)
     ecdh-sha2-nistp521
@@ -278,6 +278,7 @@ SSH Key Exchange
 Here is the list of supported SSH key exchanges,
 ordered on the preference of SFTPPlus during the negotiation phase:
 
+* mlkem768x25519-sha256
 * curve25519-sha256
 * curve25519-sha256\@libssh.org
 * ecdh-sha2-nistp521

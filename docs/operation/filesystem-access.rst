@@ -1,7 +1,6 @@
 File system access
 ==================
 
-..  contents:: :local:
 
 
 Overview
@@ -13,12 +12,62 @@ While running on a specific operating system, it provides the extra features
 provided by that operating system.
 
 
+.. _temporary-upload-names:
+
+Temporary upload names
+----------------------
+
+An administrator can enable `enforce_temporary_uploads` on a group to keep incoming files under temporary names until each upload finishes.
+Accounts inherit this setting from their primary group.
+Accounts configured with `amend_write_name=uuid-prefix` write directly to their UUID-prefixed files when their primary group has not enabled `enforce_temporary_uploads`.
+When both options are enabled, the UUID-prefixed file appears after the temporary upload finishes.
+
+How uploads work
+^^^^^^^^^^^^^^^^
+
+The client continues to use the requested file name throughout the transfer.
+On the local file system, SFTPPlus writes each upload to a distinct file named `TMPCU-<random-id>-<filename>.TMP` in the destination folder.
+If that temporary name would exceed 255 UTF-8 bytes, SFTPPlus shortens the name and adds a hash while keeping the `TMPCU-` prefix and `.TMP` suffix.
+
+For accounts with temporary uploads enabled, temporary files are hidden from file transfer listings and cannot be read, written, or deleted through a file transfer session.
+These accounts also cannot create or access paths containing a name that starts with `TMPCU-` and ends with `.TMP`.
+The reserved name pattern is case insensitive, including on file systems that preserve case.
+Names that differ only by trailing spaces or periods, or that add a Windows file-stream suffix, are also reserved on all platforms.
+For accounts with temporary uploads enabled, file transfer sessions cannot access paths containing symbolic links.
+This includes links to regular files and links in parent folders.
+A rejected upload leaves the link and its target unchanged.
+
+Accounts that access the same files are expected to share a primary group.
+Enable `enforce_temporary_uploads` on that group to hide temporary files from all of those accounts, including accounts that do not use unique upload names.
+Web Client custom actions ignore selected temporary file names for every account, even when temporary uploads are disabled.
+
+After the transfer finishes, SFTPPlus closes the temporary file and emits event `20148` before renaming it to the final name.
+For a group-enabled temporary upload with unique naming, the final name is the generated UUID-prefixed name rather than the name requested by the client.
+Configured event handlers may run asynchronously after the rename, so event `20148` does not guarantee that the temporary path remains available for inspection.
+If the temporary file is removed before the rename, the upload fails and the final file is not published.
+An interrupted transfer removes its temporary file.
+If a server process stops before that cleanup, a later upload uses a different temporary name and can start without colliding with the leftover file.
+For uploads without unique naming, an existing requested file remains available until a successful upload replaces it.
+With `amend_write_name=uuid-prefix`, a successful upload creates a UUID-prefixed file and leaves the requested file unchanged.
+
+Restrictions
+^^^^^^^^^^^^
+
+Uploads cannot be resumed when temporary uploads are enabled, including through FTP resume requests.
+Restart interrupted uploads from the beginning.
+FTP clients also cannot append to files.
+SFTP clients cannot append to or read from a file opened for a temporary upload.
+Parallel uploads to the same destination use separate temporary files.
+The last successful rename determines the visible content.
+A versioning file system can retain both versions.
+
+
 File and Folder Names
 ---------------------
 
-The characters allowed in the file names handled by SFTPPlus have no restrictions from SFTPPlus,
-but the operating system under which SFTPPlus runs might impose certain restrictions on the file names.
+The operating system under which SFTPPlus runs might impose restrictions on file names.
 For example, on Linux the colon (:) character is allowed in a file name, while Windows will reject it.
+For FTP connections, SFTPPlus does not handle file or folder names containing a backslash character.
 
 There is no limit on file name length imposed by SFTPPlus.
 For compatibility, it is recommended to use file names with less than 255 characters.
@@ -255,6 +304,11 @@ Not locked to home folder - use of relative file paths
 Support for symbolic links and hard links
 -----------------------------------------
 
+Symbolic-link support is partial and will be reduced in future versions.
+New file access functionality does not follow symbolic links.
+Design file transfer systems without symbolic links
+so that future versions remain compatible.
+
 A symbolic link is a special type of file pointing to the location of another
 file, while a hard link is basically a reference or a label associated
 to a file.
@@ -266,6 +320,8 @@ of the following constraints:
 * New hard links cannot be created from SFTPPlus on any protocol
 * Symbolic links creation is supported only for the SFTP protocol, however,
   it works on all platforms.
+
+Accounts with temporary uploads enabled cannot access paths containing symbolic links.
 
 If a hard link references a file outside the user home folder,
 SFTPPlus will allow access to it.

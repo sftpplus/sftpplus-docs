@@ -1,7 +1,6 @@
 Explicit FTPS
 =============
 
-..  contents:: :local:
 
 
 Introduction

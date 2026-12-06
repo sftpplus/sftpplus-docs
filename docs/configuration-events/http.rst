@@ -9,7 +9,6 @@ To read more, please go to
 In this section you will find the configuration option available to the
 `http` event handler.
 
-..  contents:: :local:
 
 .. include:: /configuration-events/events-commons.include.rst
 

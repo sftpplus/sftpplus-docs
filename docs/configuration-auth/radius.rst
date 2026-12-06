@@ -4,7 +4,6 @@ RADIUS
 The `radius` authentication method can be used to authenticate
 `application` type accounts by delegating the authentication to a remote RADIUS UDP server.
 
-..  contents:: :local:
 
 
 Introduction

@@ -1,7 +1,6 @@
 Upgrade to version 3
 ====================
 
-..  contents:: :local:
 
 
 Introduction

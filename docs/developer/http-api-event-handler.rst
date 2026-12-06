@@ -1,7 +1,6 @@
 HTTP POST Event Handler
 =======================
 
-..  contents:: :local:
 
 
 Introduction

@@ -209,6 +209,12 @@ idle_connection_timeout
 
     When set to `0` or a negative number, it will use the default value.
 
+    For HTTP, HTTPS, and Web Manager services, set `idle_connection_timeout` to more than 2 seconds.
+    We recommend a minimum of 5 seconds.
+    A session can expire up to 2 seconds before the configured timeout has elapsed since the client's last request or download activity.
+    During a download, the client must consume each response chunk within the session timeout interval.
+    A slower client can have its session expire before the download completes.
+
 
 maximum_concurrent_connections
 ------------------------------

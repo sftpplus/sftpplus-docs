@@ -4,19 +4,23 @@
 Transfers operations
 ====================
 
-..  contents:: :local:
 
 
 Introduction
 ------------
 
-This page describes how to implement client-side transfers using SFTPPlus
+This page describes how to implement client-side transfers using SFTPPlus.
 
 Check the separate :doc:`reference documentation for transfers</transfer/transfers>`,
 which describes all the configuration options available when defining a transfer.
 
 There is a separate documentation page :doc:`dedicated to transfers scheduling</transfer/transfer-scheduling>`,
-which goes into more detail about how to scheduled transfers.
+which explains how to schedule transfers.
+
+For source polling and recovery after source failures, see
+:doc:`source monitoring </transfer/source-monitoring>`.
+For file transfer retries and temporary destination names, see
+:doc:`fault-tolerant transfers </transfer/fault-tolerant>`.
 
 Transfers are the pro-active component of SFTPPlus.
 While a file transfer service only acts in response to requests from remote
@@ -25,6 +29,57 @@ based on changes in those folders.
 
 Transfers are executed by transferring files between a source location and
 a destination location.
+
+
+..  _transfers-activation:
+
+Activating and suspending transfers
+-----------------------------------
+
+Each transfer's `enabled` option determines whether it participates in automatic activation.
+In Web Manager, this option is labelled **Activate at start**.
+At server startup, enabled transfers start automatically only when
+:ref:`activate_transfers_at_startup <server-activate-transfers-at-startup>` is `yes`.
+When this global option is `no`, all transfers remain stopped at startup.
+It does not change individual transfers' `enabled` settings.
+You can start any transfer individually, including transfers with `enabled = no`.
+
+Use **Activate** or **Suspend** on the Web Manager **Transfers** page
+to control all configured transfers, including those hidden by the search filter.
+
+..  figure:: /static/guides/transfers-suspend-light.png
+    :figclass: light-only
+    :alt: Suspend transfers dialog with the Activate and Suspend controls visible above it.
+
+    Suspend transfers immediately, with an optional choice to save the startup state.
+
+..  figure:: /static/guides/transfers-suspend-dark.png
+    :figclass: dark-only
+    :alt: Suspend transfers dialog with the Activate and Suspend controls visible above it.
+
+    Suspend transfers immediately, with an optional choice to save the startup state.
+
+**Activate** starts enabled transfers that are stopped or failed.
+It skips transfers already started and transfers configured with `enabled = no`.
+Bulk activation follows each transfer's cluster activation assignment and skips transfers not assigned to the current node.
+It uses the applied transfer configuration; pending edits and newly added, unsaved transfers are not applied.
+**Suspend** stops running or failed transfers, including individually started transfers with `enabled = no`.
+
+By default, neither action changes or saves configuration.
+Select **Save activation state** or **Save suspend state** in the corresponding dialog
+to also save the global
+:ref:`activate_transfers_at_startup <server-activate-transfers-at-startup>` setting immediately.
+When you save **Suspend** on a cluster controller, the setting is sent to its sync nodes.
+At their next synchronization, they stop all transfers, including transfers started manually.
+Saving **Activate** on the controller lets sync nodes start enabled transfers at their next synchronization.
+Without saving the startup state, the operation changes only the controller's runtime state.
+
+The **Current on start** status indicates whether enabled transfers will start automatically.
+Individual transfers can still be stopped, failed, or started manually.
+
+For an upgrade or migration, suspend transfers with **Save suspend state** selected before shutting down.
+After the upgrade, transfers remain stopped so you can start selected transfers individually for manual checks.
+When the checks succeed, activate all enabled transfers with **Save activation state** selected.
 
 
 Transfer States
@@ -210,38 +265,6 @@ The current data transfer is stopped and no other actions are executed for
 that transfer.
 
 
-Transferring files with a temporary name
-----------------------------------------
-
-A transfer can be configured to send / upload / push the file's content
-using a temporary name, renaming to its initial name once all the
-data was received by the server.
-
-This is done using the `destination_temporary_suffix` configuration option.
-
-In the example below, the content of the file `E:\Reports\INV-2019-08-23.pdf`
-is sent to the remote server as a file `/inbox/INV-2019-08-23.pdf.tmp`.
-Once the file was received on the server, it is renamed from
-`/inbox/INV-2019-08-23.pdf.tmp` to `/inbox/INV-2019-08-23.pdf`::
-
-      [transfers/15d46e5a-25f6-11e9-87b3-0b5ae5eda581]
-      source_path = E:\Reports\
-      destination_path = /inbox
-
-      destination_temporary_suffix = .tmp
-
-When `destination_temporary_suffix` is configured, any file transfer
-to the destination will be done using a temporary name.
-
-In the case in which you only want a selected set of files transferred
-using temporary names or want to transfer files using a temporary prefix,
-you can leave `destination_temporary_suffix` empty
-and set `destination_path_actions` with the `temporary-suffix` or
-`temporary-prefix` actions.
-See the dedicated documentation for the
-:ref:`temporary-suffix <configuration-temporary-suffix>` action.
-
-
 Transferring to legacy / restricted remote servers
 --------------------------------------------------
 
@@ -282,43 +305,6 @@ There is a balance to be found when setting the `transfer_chunk_size` value.
 A small chunk size will lead to a large number of requests and extra communication overhead,
 which can reduce performance.
 A large chunk size will lead to a smaller number of requests, but it can lead to higher memory usage. It can also cause transfer failures if the network connection is not stable or the source or destination servers cannot handle requests of a larger size.
-
-
-Fault-tolerant transfers
-------------------------
-
-SFTPPlus will do its best to perform the requested transfers and under certain circumstances will retry on transfer failures.
-
-From the configuration, you can define the number of times to retry and the
-time interval to wait after retries.
-
-Once all retries are exhausted, the transfer will fail and SFTPPlus will no
-longer try to process/transfer that file.
-
-Files that were previously failed to be transferred,
-can be processed/transferred again by restarting the transfer.
-
-
-Fault-tolerant source monitoring
---------------------------------
-
-When a transfer is started, SFTPPlus will check for the required
-permissions to monitor the source path for changes,
-the configured path exists and this path is valid.
-
-If the source path was available at startup, but after some time it is no longer available and it fails to get the content of the source path,
-SFTPPlus will retry the after `changes_poll_interval` seconds.
-
-This is done for a number of time configured by the `retry_count` option.
-An event is emitted on each failure.
-
-Once the source path is available again, the transfer is resumed and new or changed files will be transferred.
-
-The most common errors found on all supported protocols are:
-
-* Source path not found.
-* Source path without reading or listing permissions.
-* Connection closed while the source was checked.
 
 
 Resumed transfers

@@ -1,7 +1,6 @@
 Azure BLOB and Azure Files
 ==========================
 
-..  contents:: :local:
 
 
 Overview
@@ -120,15 +119,15 @@ The following roles are recommended and can be set either at storage account lev
 Azure Workload Identity
 -----------------------
 
-Azure BLOB and Azure Files locations support Azure Workload Identity.
-SFTPPlus exchanges a projected Kubernetes service account token for an Entra ID access token without storing a client secret or storage access key.
+Azure BLOB, Azure Files, SharePoint Online, Exchange Online, Microsoft Graph email, and Entra ID user authentication support Azure Workload Identity.
+SFTPPlus exchanges a projected Kubernetes service account token for an Entra ID access token without storing a client secret.
+Each feature still requires its own application permissions or roles, described in that feature's documentation.
 
 Configure your Kubernetes cluster with an OIDC issuer and the `Azure Workload Identity webhook <https://azure.github.io/azure-workload-identity/docs/installation.html>`_.
 For self-managed clusters, Entra ID must be able to retrieve the issuer's discovery document and public signing keys over public HTTPS.
 
 In the Azure Portal, open your application's `Certificates & secrets` page and add a federated credential.
 Use the cluster's exact issuer URL, the subject `system:serviceaccount:NAMESPACE:SERVICE-ACCOUNT`, and the audience `api://AzureADTokenExchange`.
-Assign the storage RBAC roles described above to this application.
 No client secret is required for this authentication method.
 
 Annotate the Kubernetes service account with `azure.workload.identity/client-id` and `azure.workload.identity/tenant-id`.
@@ -144,7 +143,8 @@ The webhook supplies the following environment variables to the SFTPPlus process
 * `AZURE_AUTHORITY_HOST`: the HTTPS authority used for token exchange.
   When omitted, it defaults to `https://login.microsoftonline.com`.
 
-Configure each location with the storage account name and the `workload-identity` authentication method::
+For Azure BLOB or Azure Files, assign the storage RBAC roles described above to the application.
+Configure each storage location with the storage account name and the `workload-identity` authentication method::
 
     [locations/azure-workload-blob]
     name = Azure BLOB using workload identity
@@ -153,7 +153,8 @@ Configure each location with the storage account name and the `workload-identity
     authentication_method = workload-identity
 
 For Azure Files, use `type = azure-file`.
-The location options `password`, `application_id`, and `directory_id` are ignored for workload identity.
+The `password` option is ignored for workload identity.
+The `application_id` and `directory_id` options are ignored for workload identity; the client and tenant IDs come from `AZURE_CLIENT_ID` and `AZURE_TENANT_ID` environment variables.
 All workload identity locations in the same SFTPPlus process use the identity supplied through its environment.
 
 SFTPPlus caches the access token and refreshes it before expiry.

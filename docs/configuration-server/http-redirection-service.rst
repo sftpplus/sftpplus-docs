@@ -4,7 +4,6 @@ HTTP redirection
 The `http-redirect` service allows to configure an HTTP server with the sole
 purpose of redirecting to another service on a different port.
 
-..  contents:: :local:
 
 
 Introduction

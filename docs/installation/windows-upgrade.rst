@@ -1,7 +1,6 @@
 Windows update
 ==============
 
-..  contents:: :local:
 
 
 General considerations

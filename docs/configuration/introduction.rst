@@ -1,7 +1,6 @@
 Configuration principles
 ========================
 
-..  contents:: :local:
 
 
 Introduction
@@ -37,6 +36,21 @@ start with:
  * Managing groups and users access rights.
 
 
+.. _configuration-resources:
+
+Resources
+---------
+
+SFTPPlus uses shared resources for operations such as sending email notifications.
+For example, the same email client can send alerts about critical errors and notifications about routine operations.
+
+When a component needs a resource that is not running, the resource starts automatically.
+SFTPPlus creates the configuration for the available resources automatically when it starts.
+
+The :doc:`analytics resource <analytics>` starts with SFTPPlus and has UUID `DEFAULT-ANALYTICS`.
+It manages the embedded database used for activity reports and for tracking transferred files to prevent duplicate transfers.
+
+
 Universally unique identifiers
 ------------------------------
 
@@ -70,16 +84,19 @@ identifying information without significant central coordination.
 This allows the server to participate in a distributed cluster for high
 performance or high availability/resilience architectures.
 
-For simple deployments, you can also use any string as a universally unique
-identifier, as long as you make sure it is not used for another entity.
+For simple deployments, you can also use a custom identifier made of
+letters, digits, hyphens, underscores, and dots, as long as you make sure it is not
+used for another entity.
 We recommend using a universally unique identifier different from the main name
 for that entity (account/group/service/etc.), so that later you can perform
 rename operations.
 
 We recommend using ``UUIDs`` as per the standard RFC4122 format.
 
-..  note::
-    UUID value should not include the forward slash `/` or the vertical bar `|` characters.
+UUID values supplied when creating an entity must use only letters,
+digits, hyphens, underscores, and dots.
+The values `.` and `..` are not allowed.
+This excludes path separators and traversal sequences such as `../`.
 
 
 Default configuration values

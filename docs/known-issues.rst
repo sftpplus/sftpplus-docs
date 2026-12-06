@@ -37,12 +37,6 @@ This is the list of known issues for the current release of SFTPPlus.
   Also, when any `execute_*` action is called for files containing
   non-ASCII characters, the passed file names are corrupted.
 
-* [#3412] Files which are uploaded to the SFTPPlus using FTP or FTPS and for
-  which the data channel is closed before the file was completely uploaded are
-  reported as successfully uploaded.
-  This is because when the file was successfully uploaded the data channel is
-  closed in the same way.
-
 * [#3602] The rotation time is not automatically changed when the system clock
   is changed (for example with daylight saving time).
   This leads the rotation being delayed when the clock is moved backwards.

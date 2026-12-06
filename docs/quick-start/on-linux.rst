@@ -1,7 +1,6 @@
 Getting Started with SFTPPlus on Linux
 ======================================
 
-..  contents:: :local:
 
 
 Download and installation steps

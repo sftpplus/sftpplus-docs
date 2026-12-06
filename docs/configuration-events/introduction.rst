@@ -1,7 +1,6 @@
 Introduction to event handlers
 ==============================
 
-..  contents:: :local:
 
 
 General presentation

@@ -8,7 +8,6 @@
 IPv6 Support
 ############
 
-..  contents:: :local:
 
 
 Introduction

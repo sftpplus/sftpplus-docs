@@ -1,7 +1,6 @@
 Operating system / Domain users
 ===============================
 
-..  contents:: :local:
 
 
 Introduction
@@ -14,6 +13,8 @@ To prevent accidentally allowing SFTPPlus access to local users,
 the default SFTPPlus configuration rejects OS users.
 You need to explicitly configure the `allowed_groups` option to include
 the names of the OS groups for which you want to allow access to SFTPPlus services.
+To further restrict file transfers to OS accounts explicitly configured in SFTPPlus,
+set `allow_only_configured_users` to `Yes`.
 
 The `os` authentication can also be used to authenticate administrators for the Web Manager service.
 For this, you need to explicitly define a group or a set of groups
@@ -118,6 +119,40 @@ Below you can find the reference documentation for all the configuration options
 .. include:: /configuration-auth/authentication-commons.include.rst
 
 
+allow_only_configured_users
+---------------------------
+
+:Default value: `No`
+:Optional: Yes
+:Values: * `Yes`
+         * `No`
+:From version: 6.3.0
+:Description:
+    When set to `Yes`, this authentication method only accepts file-transfer users
+    with a matching account configured in SFTPPlus using `type = os`.
+    Accounts configured with another type do not qualify.
+    Users must still satisfy the `allowed_groups` restrictions
+    and provide valid credentials.
+
+    SFTPPlus checks for the configured account before looking up the OS user
+    or validating the credentials.
+    It checks again after validating the OS credentials,
+    before any required multi-factor authentication (MFA) is completed,
+    and rejects the request
+    if the configured account was removed, renamed, or changed to another type.
+
+    If an administrator removes or changes the configured account while MFA is pending,
+    the request may still complete.
+    The configured-account check is not repeated when MFA completes.
+
+    This restriction also applies when `access_filesystem_as_service_user` is set to `Yes`.
+    It does not restrict administrator authentication,
+    which is controlled separately by `manager_allowed_groups`.
+
+    When set to `No`, OS users can authenticate without an account configured in SFTPPlus,
+    subject to the other restrictions of this authentication method.
+
+
 access_filesystem_as_service_user
 ---------------------------------
 
@@ -132,6 +167,10 @@ access_filesystem_as_service_user
     After the users are authenticated, they are handled inside SFTPPlus as application accounts
     with access to OS resources configured at the OS level for the local user running SFTPPlus.
 
+    OS users explicitly configured in SFTPPlus retain their configured groups,
+    which take precedence over `base_groups` and `group_association`.
+    Users without a configured OS account use the authentication method's group association.
+
     This simplifies filesystem configuration at the operating system level.
     System administrators only need to setup the file hierarchy with permissions for the SFTPPlus service account.
     Then, the SFTPPlus web-based manager is used to define the actual access for each authenticated user.
@@ -143,22 +182,15 @@ access_filesystem_as_service_user
 pam_usage
 ---------
 
-:Default value: `fallback`
+:Default value: `exclusive`
 :Optional: Yes
-:Values: * `fallback`
-         * `exclusive`
+:Values: * `exclusive`
          * `service` (Since 5.12.0)
-         * Empty
+         * `Disabled`
 :From version: 3.3.0
 :Description:
-    Defines how to use PAM for for authenticating accounts using username and
+    Defines how to use PAM for authenticating accounts using username and
     password credentials.
-
-    The default mode is `fallback`.
-    In this mode it first tries to authenticate accounts based on the
-    ``/etc/passwd`` file.
-    If the password is set in the operating system as one of the following
-    `x`, `NP`, `*NP*` or `*`, it will continue to authenticate with PAM.
 
     In `exclusive` mode, the PAM authentication operations are executed under
     the root account.
@@ -172,7 +204,7 @@ pam_usage
     You can only use the `service` mode effectively
     if your Linux system is configured to allow PAM access for non-root accounts.
 
-    Leave it empty to completely disable PAM usage.
+    Set it to `Disabled` to completely disable PAM usage.
 
     ..  note::
         On Windows, this option is always disabled

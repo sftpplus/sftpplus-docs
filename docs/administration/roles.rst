@@ -21,7 +21,6 @@ administrators.
      The name ``role`` is used to avoid confusion with groups of regular
      accounts.
 
-..  contents:: :local:
 
 
 Adding a new role via Web Manager
@@ -29,7 +28,31 @@ Adding a new role via Web Manager
 
 Roles can be added or changed via Web Manager below.
 
-..  image:: /static/gallery/gallery-add-role.png
+..  figure:: /static/gallery/gallery-add-role-light.png
+    :figclass: light-only
+    :alt: Adding the Application Support Team role in Web Manager, light theme.
+
+..  figure:: /static/gallery/gallery-add-role-dark.png
+    :figclass: dark-only
+    :alt: Adding the Application Support Team role in Web Manager, dark theme.
+
+The `Permissions` editor displays each rule as a target and its allowed actions.
+Enter a target such as `configuration/accounts/*`,
+select the actions, and select `Add` to append a rule.
+Targets support glob patterns such as `*` to match multiple components.
+Selecting `all` or `deny` replaces the other selected actions.
+
+Change a rule's target and selected actions directly in its row.
+Use the arrow buttons to reorder rules and `Remove` to delete a rule.
+Rules are checked from top to bottom,
+so place a `deny` rule after any rules that should allow access to the same target.
+Existing rules without explicit actions are displayed as `all`.
+
+If a target is blank, no actions are selected, or an action is unsupported,
+the editor displays a warning and keeps the rule's previous configuration until the row is complete.
+Clearing a row does not remove the rule; use `Remove` to delete it.
+
+Select `Review and apply` to review and save the role changes.
 
 
 Adding a new role via text configuration
@@ -126,57 +149,34 @@ permissions
     This defines the permissions available to administrators associated to
     this role.
 
-    When this is `empty`, the role has full administrative permissions.
+    When the permissions lists of all roles assigned to an administrator are `empty`,
+    the administrator has full administrative permissions.
+    An empty list in one role does not grant additional access when another assigned role defines permissions.
 
-    The option is defined as a list of one or more definitions of permissions,
-    with one definition per line.
+    Write one permission definition per line.
+    Each definition contains a target expression followed by comma-separated actions,
+    such as `configuration, read`.
 
-    A definition of permissions is a comma-separated list of values.
-    The first value is an expression defining the targeted elements of the
-    permissions.
-    The remaining values are the actions allowed to be performed on the
-    targeted elements.
+    See :doc:`Administrator authorization </administration/admin-authorization>`
+    for available targets, actions, evaluation rules, and examples.
 
-    The following element target classes are available:
 
-    * `configuration` - includes all the configuration elements
-    * `operation` - includes all the components/processes inside SFTPPlus
-    * `metrics` - allows reading the process metrics in Prometheus format
-    * `sync` - allows reading full configuration by a secondary instance
-      for synchronization.
+external_groups_association
+---------------------------
 
-    The following actions are available:
+:Default value: Empty
+:Optional: Yes
+:From version: 6.3.0
+:Values: * External group identifiers, one per line.
+:Description:
+    Associates this role with groups from an external identity provider.
+    The authentication method determines which identifiers it supports and how they are matched.
 
-    * `all` - allow any action
-    * `read` - allow reading the current configuration value or the state of a
-      component
-    * `update` - allow modifying/updating the value of a configuration or
-      the state (start/stop) of a component
-    * `create` - allow creating new configuration values
-    * `delete` - allow removing existing configuration values
-    * `deny` - this is a special value designed for complex scenarios
-      and which will deny any action and stop processing any other rules.
-      Most of the time you will not need to use it as the `deny` action is
-      applied by default for any target.
+    With Entra ID, `roles_association = base-and-cloud-groups` matches group names or object IDs in this list.
+    Explicit associations take precedence over matching the SFTPPlus role name.
+    Explicit names and IDs are matched case-insensitively, as they are for file transfer groups.
+    When a cloud group has no explicit association, its name is matched to the SFTPPlus role name using case-sensitive comparison.
 
-    If no actions are defined for a definition, the `all` action is used by
-    default.
+    With `roles_association = base-and-cloud-group-ids`, only exact object IDs are matched; group names are ignored.
 
-    Once a target reaches the `deny` action the operation is denied
-    and no further rules are checked.
-    It takes precedence over any other configured action.
-
-    When the `all` action is configured together with other actions like
-    `create` or `update`, are ignored and only the `all` action is used.
-
-    To allow an action, it must be matched with an explicit permission rule.
-
-    The order of the rules doesn't matter,
-    unless your configuration contains a rule using the `deny` action.
-
-    The rules are checked from top to bottom.
-    If an action is not explicitly allowed by the permissions rule,
-    the process continues to check following defined permissions rules.
-
-    More information and examples are available on the
-    :doc:`Administrators authorization </administration/admin-authorization>` page.
+    Okta supports explicit group names with `base-and-cloud-groups`.

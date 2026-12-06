@@ -1,7 +1,6 @@
 Transfers configuration
 =======================
 
-..  contents:: :local:
 
 
 Introduction
@@ -31,8 +30,9 @@ enabled
 :Values: * Yes
          * No
 :Description:
-    Determines whether the transfer should be automatically started
-    at server startup.
+    Set to `yes` to include this transfer in automatic activation,
+    or `no` to exclude it.
+    See :ref:`activating and suspending transfers <transfers-activation>` for details.
 
 
 name
@@ -376,20 +376,12 @@ retry_count
     * 0
     * Positive integer
 :Description:
-    This is the number of times a failed file transfer is retried.
-    The retries for failed file transfer are done after `retry_wait` seconds.
-    If the file transfer still fails after all retries, the file is ignored.
-    Any other file continues to be transferred.
+    Number of retries for failed file transfers and source directory listings.
+    Set to `0` to disable these retries.
+    In batch transfers, each failed file is retried individually.
 
-    It is also the number of retries in the case the source directory is no longer available.
-    The retries for a failed source directory, are done after `changes_poll_interval` seconds.
-    If the source directory is still not available after all retries,
-    the whole transfer fails and no other file is processed.
-
-    When set to `0`, failed file transfers are never retried.
-
-    For batch mode transfers, each failed transfer of a file inside the batch
-    is retried.
+    See :doc:`fault-tolerant transfers </transfer/fault-tolerant>` and
+    :ref:`fault-tolerant-source-monitoring` for retry delays and failure handling.
 
 
 retry_wait
@@ -402,10 +394,10 @@ retry_wait
     * 0
     * Positive integer
 :Description:
-    Number of seconds to wait before retrying a failed transfer.
-
-    When set to `0`, there will be no waiting time.
-    As soon as a file transfer fails, it will be retried.
+    Seconds between retries of failed file transfers or directory listings while re-establishing source monitoring.
+    Set to `0` to retry without waiting.
+    Regular source polling uses `changes_poll_interval` instead;
+    see :ref:`fault-tolerant-source-monitoring`.
 
 
 schedule

@@ -1,7 +1,6 @@
 Server-side TLS configuration
 =============================
 
-..  contents:: :local:
 
 
 Introduction

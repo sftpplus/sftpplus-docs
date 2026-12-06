@@ -6,7 +6,6 @@ based on accounts defined in the configuration file of SFTPPlus.
 
 It will authenticate accounts of type `application`.
 
-..  contents:: :local:
 
 .. include:: /configuration-auth/authentication-commons.include.rst
 

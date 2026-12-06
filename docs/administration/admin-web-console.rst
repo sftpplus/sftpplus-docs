@@ -1,7 +1,6 @@
 Web manager console
 ===================
 
-..  contents:: :local:
 
 
 Introduction
@@ -13,6 +12,69 @@ By default, the interface is available over HTTPS on port 10020.
 
 The network configuration options for the web management console are similar to the
 :doc:`HTTPS service configuration options </operation/server-side-tls>`.
+
+
+Monitoring active connections
+-----------------------------
+
+The dashboard shows the 20 longest-running server-side connections.
+Service, account, and administrator summaries show the 5 longest-running connections for that service or identity.
+Service summaries link to the complete Connections report when additional connections exist.
+
+For HTTP and HTTPS, an account is shown when the connection can be associated with an authenticated session.
+Authenticated sessions that remain active after their connection closes are also listed with their last known remote IP address and port.
+
+Removing a service configuration can leave its established connections active.
+The report identifies these connections with `Service was removed` and still allows an administrator to close them.
+
+..  figure:: /static/guides/connections-report-light.png
+    :figclass: light-only
+    :alt: Active connections report in the light Web Manager theme.
+
+    Active connections in a local test environment.
+
+..  figure:: /static/guides/connections-report-dark.png
+    :figclass: dark-only
+    :alt: Active connections report in the dark Web Manager theme.
+
+    Active connections in the same local test environment.
+
+Reading connections requires `read` permission for the corresponding service under `operation/services`.
+Queries filtered by user or IP address check only `read` permission on `operation/services`.
+The unfiltered report also requires this global permission.
+Closing connections checks `update` permission separately for each selected service.
+Services without that permission are skipped while permitted connections are closed.
+
+An administrator can close individual connections or multiple selected connections.
+Closing a connection can interrupt an active transfer.
+Incomplete uploads and downloads are recorded as failures for FTP, FTPS, SFTP, SCP, and HTTP/HTTPS.
+Incomplete AS2 message uploads are also recorded as failures.
+When temporary uploads are enabled, an interrupted upload is discarded without replacing the destination file.
+
+Completed transfers retain their successful result after administrative closure.
+HTTP uploads complete when the declared body or multipart file has been received;
+AS2 messages must also pass their normal validation.
+An SCP upload succeeds once all advertised file bytes have arrived,
+even if an administrator closes the connection before the final end-of-file marker.
+FTP uploads have no declared file length,
+so completion requires the client to end the data stream.
+
+For FTP and FTPS, closing a control connection also closes all associated data connections.
+Closing only a data connection leaves the control connection open.
+
+Closing an HTTP session invalidates that session while leaving all HTTP connections open.
+Closing a Web Manager session signs out its administrator.
+After the close request is processed, management event `50032` records the administrator
+and the number of connections permitted for closure by service permissions.
+These counts include connections that have already ended and describe authorization rather than completed closures.
+If any connection was denied or its cleanup failed, event `50031` in the failure group records the permitted, denied, and failed counts instead.
+A cleanup failure does not stop closure of the remaining selected connections.
+When cleanup fails, the event also records the outcome for each selected identifier.
+Empty selections are recorded as event `50032`, with the count set to zero.
+
+The normal protocol closure or logout event identifies each administrator-initiated closure.
+
+This operation does not disable an account or prevent it from connecting again.
 
 
 TLS and certificate options

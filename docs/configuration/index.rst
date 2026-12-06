@@ -58,12 +58,6 @@ The sub-sections below will guide you through the initial server setup, includin
 
         Discover how regular expressions and globbing can be used to match files and directories in SFTPPlus.
 
-    .. grid-item-card:: :octicon:`book` Resources
-        :link-type: doc
-        :link: ./resources
-
-        Discover the available resources in SFTPPlus and how to configure them.
-
     .. grid-item-card:: :octicon:`sliders` Local File System monitor
         :link-type: doc
         :link: ./monitor-resource
@@ -76,12 +70,17 @@ The sub-sections below will guide you through the initial server setup, includin
 
         Learn about the email client resource and the available configuration options.
 
-    .. grid-item-card:: :octicon:`sliders` Analytics and alerts
+    .. grid-item-card:: :octicon:`sliders` Analytics and statistics
         :link-type: doc
         :link: ./analytics
 
-        SFTPPlus allows setting up different alarms based on user-defined criteria,
-        and provides a way to monitor the server's performance.
+        Configure the analytics resource and its activity history dashboard.
+
+    .. grid-item-card:: :octicon:`bell` Alerts and configuration monitoring
+        :link-type: doc
+        :link: ./alerts
+
+        Learn about certificate, PGP key, account, and password expiration warnings.
 
     .. grid-item-card:: :octicon:`sliders` Vault resource
         :link-type: doc
@@ -103,12 +102,6 @@ The sub-sections below will guide you through the initial server setup, includin
         The Let's Encrypt resource allows SFTPPlus to automatically request SSL / X.509 certificates from Let's Encrypt's Certificate Authority.
         This covers the available configuration options.
 
-    .. grid-item-card:: :octicon:`database` SQLite database
-        :link-type: doc
-        :link: ./sqlite
-
-        Learn about the SQLite database resource and how to configure it.
-
     .. grid-item-card:: :octicon:`globe` IP geolocation database
         :link-type: doc
         :link: ./geoip-database
@@ -126,13 +119,12 @@ The sub-sections below will guide you through the initial server setup, includin
     local-manager
     server
     matching-expression
-    resources
     monitor-resource
     email-client
     analytics
+    alerts
     vault-resource
     vault-items
     lets-encrypt
-    sqlite
     geoip-database
     geoip-country-codes

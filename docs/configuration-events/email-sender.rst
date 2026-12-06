@@ -3,7 +3,6 @@
 Email sender
 ============
 
-..  contents:: :local:
 
 
 Introduction

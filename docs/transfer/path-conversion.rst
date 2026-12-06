@@ -8,7 +8,6 @@ A fallback destination can receive files when delivery to the computed path fail
 For the configuration reference, see
 :doc:`transfers configuration </transfer/transfers>`.
 
-..  contents:: :local:
 
 
 Configuring the Destination File Name and Path

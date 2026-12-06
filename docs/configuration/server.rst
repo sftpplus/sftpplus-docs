@@ -1,7 +1,6 @@
 General configuration
 =====================
 
-..  contents:: :local:
 
 
 Introduction
@@ -30,12 +29,29 @@ For text configuration, options affecting all services are grouped inside the
 Below is another sample for the ``server`` section as a text configuration::
 
     [server]
+    __config_version_marker__ = 603
     uuid = 530019d0-92ce-11e2-9e96-0800200c9a66
     name = Short_Name_For_Server
     description = Long text describing the server
     account = sftpplus
     umask = 022
     authentications = 0022b17a-30a0-4b70, ffa9-bd05-51c2-42f1
+
+
+..  _server-activate-transfers-at-startup:
+
+activate_transfers_at_startup
+-----------------------------
+
+:Default value: `yes`
+:Optional: Yes
+:From version: 6.3.0
+:Values: * `yes`
+         * `no`
+:Description:
+    Set to `yes` to enable automatic transfer activation at server startup,
+    or `no` to disable it.
+    See :ref:`activating and suspending transfers <transfers-activation>` for details.
 
 
 uuid

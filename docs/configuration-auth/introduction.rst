@@ -1,7 +1,6 @@
 Authentication methods introduction
 ===================================
 
-..  contents:: :local:
 
 
 Introduction

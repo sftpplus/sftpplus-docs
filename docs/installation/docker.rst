@@ -1,7 +1,6 @@
 Docker container image
 ======================
 
-..  contents:: :local:
 
 
 Introduction

@@ -1,7 +1,6 @@
 Python API Event Handler
 ========================
 
-..  contents:: :local:
 
 
 Introduction
@@ -112,3 +111,36 @@ fallback to the global server proxy).
 The ``event.account.token['configuration']['proxy']`` member only stores the
 raw authentication method ``proxy`` option and can be empty when the proxy is
 inherited from the global server configuration.
+
+
+Reporting partial results with a failure
+----------------------------------------
+
+A `RuntimeError` raised without the `events` and `error` arguments is treated as the root cause of the failure.
+No additional extension events are emitted in that case.
+
+The worker's `handle()` method can raise `RuntimeError(events, error)`
+to emit completed results while reporting a failure.
+Initialize it with exactly two positional arguments **in this order**:
+
+1. `events`: a list of event dictionaries, using the same format as the normal return value of `handle()`.
+2. `error`: the underlying exception to propagate through the event handler's normal error handling.
+
+For example::
+
+    raise RuntimeError(
+        [{'event_id': '20201', 'message': 'Completed the first operation with success.'}],
+        ValueError('Failed to complete the remaining operation.'),
+    )
+
+SFTPPlus emits the supplied events in order, then converts `error` to its internal exception type
+using the error message.
+Other exceptions raised by `handle()` are converted in the same way.
+
+Normal error handling emits event `20174`, records the handler's last error
+when no more specific error is already set, and counts the handling failure
+against the handler's failure limit.
+
+..  note::
+
+    Both arguments must be serializable by Python's pickle protocol because they cross a process boundary.

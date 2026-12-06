@@ -1,7 +1,6 @@
 Introduction to server-side file transfers
 ==========================================
 
-..  contents:: :local:
 
 
 Introduction

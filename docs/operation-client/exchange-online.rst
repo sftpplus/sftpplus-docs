@@ -1,7 +1,6 @@
 Exchange Online attachments
 ===========================
 
-..  contents:: :local:
 
 
 Overview

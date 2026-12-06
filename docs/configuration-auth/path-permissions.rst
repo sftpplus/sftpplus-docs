@@ -1,7 +1,6 @@
 Server-side path permissions
 ############################
 
-..  contents:: :local:
 
 
 Enforcement across file transfer protocols

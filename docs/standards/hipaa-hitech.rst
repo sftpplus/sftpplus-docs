@@ -27,7 +27,6 @@ For more information about what we can do for your specific requirements,
 please contact the `Sales team <https://www.sftpplus.com/about/contact.html>`_.
 
 
-..  contents:: :local:
 
 
 Introduction

@@ -4,7 +4,6 @@ Execute external script or program
 The `external-executable` event handler can be configured to call an external
 script or program based on an event.
 
-..  contents:: :local:
 
 
 Introduction

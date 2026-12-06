@@ -1,7 +1,6 @@
 Transfers with failover
 =======================
 
-..  contents:: :local:
 
 
 Introduction

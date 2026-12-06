@@ -1,7 +1,6 @@
 LDAP / Active Directory
 =======================
 
-..  contents:: :local:
 
 
 Introduction

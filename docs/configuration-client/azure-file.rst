@@ -9,7 +9,6 @@ SMB protocol and HTTP API.
 Azure Files is specifically a network file system.
 SFTPPlus will use the HTTPS-based API to manage the files.
 
-..  contents:: :local:
 
 .. include:: /configuration-client/locations-azure-storage.include.rst
 

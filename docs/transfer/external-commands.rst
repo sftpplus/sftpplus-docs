@@ -8,7 +8,6 @@ This page describes both types of commands and their configuration options.
 For other transfer settings, see the
 :doc:`transfers configuration reference </transfer/transfers>`.
 
-..  contents:: :local:
 
 
 Executing commands using pre/post transfer executables or scripts

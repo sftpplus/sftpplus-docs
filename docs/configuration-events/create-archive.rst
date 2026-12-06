@@ -13,7 +13,6 @@ event has multiple files, it will compress all files as a single archive.
 The create archive event handler only handles direct file paths.
 Recursive directory paths are not yet supported.
 
-..  contents:: :local:
 
 .. include:: /configuration-events/events-commons.include.rst
 

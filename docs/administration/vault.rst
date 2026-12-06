@@ -1,7 +1,6 @@
 Vault administration
 ====================
 
-..  contents:: :local:
 
 
 Introduction

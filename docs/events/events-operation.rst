@@ -287,13 +287,16 @@ Operation events
 20021
 ^^^^^
 
-:Message: Failed to authenticate user "%(username)s" with "%(credentials_type)s" credentials. Possible typo in username. No authentication method was able to handle the credentials.
-:Groups: authentication, session, failure, failure-specific
+:Message: Failed %(purpose)s authentication for "%(username)s" with "%(credentials_type)s" credentials. Possible typo in username. No authentication method was able to handle the credentials.
+:Groups: authentication, authentication-failure, session, failure, failure-specific
 :Log level: `warn`
 :From version: 1.6.0
 :Description: None
 :Data:
   :credentials_type: Type of the credentials which were not authenticated.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
 
@@ -802,9 +805,27 @@ Operation events
 ^^^^^
 
 :Message: Internal error. Failed to authenticate "%(name)s". %(details)s
-:Groups: operational, session, failure, failure-critical
+:Groups: operational, session, failure, authentication-failure, failure-critical
 :Log level: `critical`
 :From version: 1.6.0
+:Description: None
+:Data:
+  :purpose: Purpose for which the authentication was performed.
+
+
+  :tb: Debug information for this error.
+
+
+
+
+
+20061
+^^^^^
+
+:Message: Transfer activation was skipped at startup because automatic activation is disabled.
+:Groups: process, operational, informational
+:Log level: `trace`
+:From version: 6.3.0
 :Description: None
 
 
@@ -1095,6 +1116,9 @@ Operation events
 
 
   :file_count: Total number of files (with connections and pipes) in use.
+
+
+  :memory_heap: Native allocator heap usage in bytes, or null when unavailable.
 
 
   :memory_resident: Total persistent/physical memory in bytes in use.
@@ -1394,6 +1418,9 @@ Operation events
   :method_type: Type of the authentication method that was skipped.
 
 
+  :purpose: Purpose for which the authentication was performed.
+
+
 
 
 
@@ -1658,8 +1685,8 @@ Operation events
 20126
 ^^^^^
 
-:Message: More credentials needed for account "%(username)s" accepted by %(method_type)s authentication "%(method_name)s" using "%(credentials_type)s" credentials. Still required: %(required_credentials)s
-:Groups: operational, session, success
+:Message: More credentials needed for account "%(username)s" accepted by %(method_type)s authentication "%(method_name)s" using %(purpose)s "%(credentials_type)s" credentials. Still required: %(required_credentials)s
+:Groups: operational, session, success, authentication-success
 :Log level: `info`
 :From version: 4.10.0
 :Description: None
@@ -1671,6 +1698,9 @@ Operation events
 
 
   :method_type: Type of the method used for authentication.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
   :required_credentials: Comma-separated credentials that are still required to authenticate the account.
@@ -1686,7 +1716,7 @@ Operation events
 ^^^^^
 
 :Message: Successful second factor for "%(account_name)s" of type "%(account_type)s". Authenticated by "%(method_name)s" of type "%(method_type)s" using %(credentials_type)s credentials as "%(username)s".
-:Groups: authentication, authenticated, success
+:Groups: authentication, authentication-success, authenticated, success
 :Log level: `info`
 :From version: 5.24.0
 :Description: None
@@ -1707,6 +1737,9 @@ Operation events
 
 
   :method_type: Type of the method used for authentication.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
   :username: User name under which the authentication was requested.
@@ -1784,8 +1817,8 @@ Operation events
 20136
 ^^^^^
 
-:Message: Account "%(username)s" forbidden by %(method_type)s authentication "%(method_name)s" using "%(credentials_type)s" credentials. %(details)s
-:Groups: authentication, session, failure
+:Message: Account "%(username)s" forbidden by %(method_type)s authentication "%(method_name)s" using %(purpose)s "%(credentials_type)s" credentials. %(details)s
+:Groups: authentication, authentication-failure, session, failure
 :Log level: `warn`
 :From version: 2.10.0
 :Description: None
@@ -1797,6 +1830,9 @@ Operation events
 
 
   :method_type: Type of the method used for authentication.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
   :response: More details from the authentication rejection response.
@@ -1811,8 +1847,8 @@ Operation events
 20137
 ^^^^^
 
-:Message: Successful authentication for "%(account_name)s" of type "%(account_type)s" from groups/roles "%(group_name)s", by "%(method_type)s:%(method_name)s" using %(credentials_type)s credentials as "%(username)s". %(ignored_groups)s
-:Groups: authentication, authenticated, success
+:Message: Successful authentication for "%(account_name)s" of type "%(account_type)s" from groups/roles "%(group_name)s", by "%(method_type)s:%(method_name)s" using %(credentials_type)s credentials as %(purpose)s "%(username)s". %(ignored_groups)s
+:Groups: authentication, authentication-success, authenticated, success
 :Log level: `info`
 :From version: 2.10.0
 :Description: None
@@ -1842,6 +1878,9 @@ Operation events
 
 
   :method_type: Type of the method used for authentication.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
   :username: User name under which authentication was requested, or the node instance name when supplied.
@@ -1900,8 +1939,8 @@ Operation events
 20142
 ^^^^^
 
-:Message: Authentication rejected by "%(method_name)s" for the account "%(username)s" using %(credentials_type)s. %(details)s
-:Groups: authentication, session, failure, failure-high
+:Message: Authentication rejected by "%(method_name)s" for the account "%(username)s" using %(purpose)s %(credentials_type)s credentials. %(details)s
+:Groups: authentication, authentication-failure, session, failure, failure-high
 :Log level: `error`
 :From version: 2.10.0
 :Description: None
@@ -1910,6 +1949,9 @@ Operation events
 
 
   :method_name: Name of the authentication method which failed.
+
+
+  :purpose: Purpose for which the authentication was performed.
 
 
   :username: Name of the account for which the failure occurred.
@@ -1982,6 +2024,30 @@ Operation events
 
 
   :wait: Number of seconds to wait before retrying.
+
+
+
+
+
+20148
+^^^^^
+
+:Message: Temporary upload file received at "%(path)s" for destination "%(destination_path)s".
+:Groups: authenticated, informational, file-operation
+:Log level: `trace`
+:From version: 6.3.0
+:Description: Emitted after an upload's temporary file is closed and before it is renamed to its final destination.
+:Data:
+  :destination_path: Final virtual path of the uploaded file.
+
+
+  :destination_real_path: Final path of the uploaded file on disk.
+
+
+  :path: Virtual path of the received temporary file.
+
+
+  :real_path: Path of the received temporary file on disk.
 
 
 
@@ -2131,8 +2197,8 @@ Operation events
 ^^^^^
 
 :Message: Failed to start %(family)s "%(name)s"%(kind)s. %(details)s
-:Groups: component-activation, authenticated, failure
-:Log level: `warn`
+:Groups: component-activation, authenticated, failure, failure-high
+:Log level: `error`
 :From version: 2.6.0
 :Description: None
 :Data:
@@ -2155,8 +2221,8 @@ Operation events
 ^^^^^
 
 :Message: Failed to stop %(family)s "%(name)s"%(kind)s. %(details)s
-:Groups: component-activation, authenticated, failure
-:Log level: `warn`
+:Groups: component-activation, authenticated, failure, failure-high
+:Log level: `error`
 :From version: 2.6.0
 :Description: None
 :Data:
@@ -2756,11 +2822,11 @@ Operation events
 20191
 ^^^^^
 
-:Message: Failure on %(operation)s operation for file transfer analytics. %(details)s
+:Message: Failed to perform the %(operation)s operation for analytics. %(details)s
 :Groups: analytics, failure, process, failure-high
 :Log level: `error`
 :From version: 4.24.0
-:Description: Emitted when failed to perform a transfer analytics operation.
+:Description: Emitted when an analytics operation fails.
 
 
 
@@ -2896,6 +2962,24 @@ Operation events
 :Description: Expired account home folder deleted and account disabled.
 :Data:
   :real_path: Deleted account home folder path.
+
+
+
+
+
+20199
+^^^^^
+
+:Message: Could not save the configuration migration backup at "%(backup_path)s". Continuing with the migrated configuration. Details: %(details)s.
+:Groups: process, failure, failure-critical
+:Log level: `critical`
+:From version: 6.3.0
+:Description: A configuration migration succeeded, but its original INI could not be backed up.
+:Data:
+  :backup_path: Path where the backup could not be saved.
+
+
+  :details: Reason the backup could not be saved.
 
 
 

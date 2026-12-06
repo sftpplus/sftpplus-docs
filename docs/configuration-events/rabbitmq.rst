@@ -6,7 +6,6 @@ based on an audit event.
 
 It supports AMQP version 0-9-1.
 
-..  contents:: :local:
 
 .. include:: /configuration-events/events-commons.include.rst
 

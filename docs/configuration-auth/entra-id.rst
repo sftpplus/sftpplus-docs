@@ -1,7 +1,6 @@
 Microsoft Entra ID
 ==================
 
-..  contents:: :local:
 
 
 Introduction
@@ -22,6 +21,26 @@ before the `SFTPPlus Application Accounts` authentication.
 
 The Entra ID *authentication* process handles identifying and validating the access from an account/user/person.
 The SFTPPlus *authorization* process handles the set of file access permissions for the authenticated user.
+
+..  warning::
+    With `roles_association = base-and-cloud-groups`, Entra ID group names determine SFTPPlus administrator roles.
+    Name-based role mapping is provided for convenience and assumes that SFTPPlus administrators also administer the Entra tenant.
+    A user allowed to sign in to the SFTPPlus application could gain a privileged role
+    by creating or renaming an Entra group to match that role and adding themselves as a member,
+    or by adding themselves to an existing matching group.
+    Entra group display names are not unique, so an existing group does not prevent another group with the same name.
+    When a role is matched by group name, the Entra group's ID is not checked.
+
+    Before enabling this mapping, open the Entra admin center and go to `Entra ID > Groups > General settings`.
+    Set both `Users can create security groups in Azure portals, API or PowerShell`
+    and `Users can create Microsoft 365 groups in Azure portals, API or PowerShell` to `No`.
+    These settings restrict ordinary users; privileged roles and service principals can still have permission to create groups.
+
+    Disabling group creation does not remove ownership or membership-management permissions for existing groups.
+    Ensure only trusted administrators can create or rename groups to match SFTPPlus roles,
+    or change the membership of matching groups.
+    See Microsoft's `group management settings <https://learn.microsoft.com/en-us/entra/identity/users/groups-self-service-management>`_
+    and `group-name security guidance <https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/how-to-connect-fed-group-claims>`_.
 
 ..  note::
     When using the Entra ID authentication with SFTPPlus running behind a reverse proxy or an API gateway,
@@ -51,6 +70,8 @@ For example, you might need to confirm a multi-factor authentication request.
 The Entra ID authentication process should finalize in less than 2 minutes.
 For security reasons, SFTPPlus will reject delayed authentication requests.
 
+.. include:: oidc-login-limits.include.rst
+
 For SFTPPlus to integrate with the Entra ID authentication,
 it needs to be able to initiate **outgoing connections** to the Microsoft/Azure Cloud over HTTPS port 443.
 Make sure your firewall allows outgoing connections.
@@ -74,13 +95,14 @@ The Microsoft certificate authorities distributed with SFTPPlus remain trusted.
 Mapping SFTPPlus groups to Entra ID groups
 ------------------------------------------
 
-When using a group's `external_groups_association` option to map SFTPPlus
-groups to Entra ID groups, each mapping value can be either:
+When `group_association = base-and-cloud-groups`, a group's `external_groups_association` can contain:
 
 * Entra ID group name.
 * Entra ID object ID.
 
-We recommend using the Entra ID object ID.
+These explicit associations are matched case-insensitively and take precedence over matching SFTPPlus group names.
+
+Use `group_association = base-and-cloud-group-ids` to require Entra ID object IDs and ignore all name mappings.
 With object IDs, Entra ID groups can be renamed without affecting the
 SFTPPlus configuration.
 
@@ -88,7 +110,8 @@ Using `external_groups_association` is optional.
 If the Entra ID authentication method is configured with
 `group_association = base-and-cloud-groups`, SFTPPlus can map groups
 automatically when the Entra ID group name and SFTPPlus group name are the
-same.
+same, including letter case.
+This implicit name matching is case-sensitive.
 
 
 Limited API permissions and group names
@@ -128,20 +151,14 @@ and `AUTH-UUID` with the unique ID of this authentication method:
     When multiple Entra ID authentications are defined, only the first one is used.
     Get in touch if you need support for multi-tenant or personal Microsoft accounts.
 
-`Client credentials` of type `client secret` is required to identity the SFTPPlus application to identify itself to the Entra ID authentication server.
+For `authentication_method = entra-id`, create a `client secret` credential for the SFTPPlus application.
+For `authentication_method = workload-identity`, configure a federated identity credential for the application and provide the projected token described in :ref:`Azure Workload Identity <azure-workload-identity>`.
 
 Once the SFTPPlus application is registered inside Azure you can optionally configure the logout URL.
 From `Essentials -> Redirect URIs`, define the front-channel logout URL:
 `https://SERVER.COM:PORT/__chsps__/logout`
 
 SFTPPlus will use the Azure public keys to validate the ID and access tokens.
-
-From the Entra ID App registrations `Authentication` page,
-the following options need to be enabled to allow the SFTPPlus to authenticate the Entra ID users.
-From the `Implicit grant and hybrid flows` section:
-
-* Access tokens (used for implicit flows)
-* ID tokens (used for implicit and hybrid flows)
 
 To associate Entra ID groups with SFTPPlus groups, the `GroupMember.Read.All` API permissions will be requested.
 No explicit `API permissions` configuration is required.
@@ -165,6 +182,23 @@ From the `Enterprise applications -> Users and groups` page, you can grant expli
 
 
 .. include:: /configuration-auth/authentication-commons.include.rst
+
+
+authentication_method
+---------------------
+
+:Default value: `entra-id`
+:Optional: Yes
+:Values: * `entra-id`
+         * `workload-identity`
+:From version: 6.3.0
+:Description:
+    Select how SFTPPlus authenticates itself when exchanging a user's authorization code for Entra ID tokens.
+    The user still signs in interactively through Entra ID.
+    Use `entra-id` with the configured client secret in `password`.
+    Use `workload-identity` with a projected service account token and the Azure identity environment variables.
+    The configured `client_id` and `directory_id` must match `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`.
+    See :ref:`Azure Workload Identity <azure-workload-identity>` for setup requirements.
 
 
 directory_id
@@ -197,10 +231,12 @@ password
 --------
 
 :Default value: Empty
-:Optional: No
+:Optional: Yes
 :Values: * plain text
 :From version: 4.24.0
+:Description:
     This is the Azure client secret generated for the SFTPPlus application.
+    Required with `authentication_method = entra-id` and ignored with `workload-identity`.
 
 
 tls_trusted_certificates
@@ -242,6 +278,7 @@ group_association
 :Optional: No
 :Values: * `base-groups`
          * `base-and-cloud-groups`
+         * `base-and-cloud-group-ids` (Since 6.3.0)
 :From version: 4.22.0
 :Description:
     Defines the SFTPPlus groups that are associated with authenticated users.
@@ -251,12 +288,21 @@ group_association
 
     When set to `base-and-cloud-groups`,
     it will associate the user with the list of groups defined via the `base_groups` option
-    and the SFTPPlus groups having the same name as the Entra ID security groups that this user is a member of.
+    and groups whose `external_groups_association` matches an Entra ID group name or object ID for that user.
+    These explicit associations are case-insensitive and take precedence over matching SFTPPlus group names.
+    If an Entra ID group has no explicit association, its name is matched to the SFTPPlus group name, including letter case.
+    This implicit name matching is case-sensitive.
+
     If the user is associated with Entra ID groups not configured on SFTPPlus, those groups are ignored.
     If no Entra ID groups are found for this user, only the base groups are used.
     If the authenticated user has no associated SFTPPlus group in Entra ID and `base_groups` is empty, the authentication fails.
-    The Entra ID groups are associated with SFTPPlus groups if they have the same name.
-    The matching is case-sensitive.
+
+    When set to `base-and-cloud-group-ids`, base groups are retained,
+    and cloud groups match only Entra group object IDs listed in `external_groups_association`.
+    These object ID comparisons are case-insensitive.
+    Group names are ignored, including names listed in `external_groups_association`.
+    Administrator role mapping is controlled separately by `roles_association`.
+
 
 
 base_roles
@@ -292,15 +338,22 @@ roles_association
 :Optional: No
 :Values: * `base-roles`
          * `base-and-cloud-groups`
+         * `base-and-cloud-group-ids` (Since 6.3.0)
 :From version: 5.14.0
 :Description:
+    With `base-and-cloud-group-ids`, base roles are retained and Entra group object IDs must exactly match a value in the role's `external_groups_association` list, including letter case.
+    Group names are ignored.
+
     Defines how the SFTPPlus roles are associated with authenticated administrators.
 
     When set to `base-roles` it will associate the administrator to the list of roles defined by the `base_roles` option.
 
     When set to `base-and-cloud-groups`,
     it associates the administrator with the list of roles defined via the `base_roles` option
-    and the SFTPPlus roles having the same name as the Entra ID groups that this user is a member of.
+    and roles whose `external_groups_association` matches an Entra group name or object ID for that user.
+    Explicit associations are case-insensitive and take precedence over matching role names.
+    When a cloud group has no explicit association, its name is matched to the SFTPPlus role name, including letter case.
+    This implicit name matching is case-sensitive.
 
     If the user is associated with Entra ID groups for which there is no configured role in SFTPPlus, those groups are ignored.
 
@@ -308,9 +361,6 @@ roles_association
     only the base roles are used.
 
     If the authenticated user has no associated SFTPPlus roles in Entra ID cloud and `base_roles` is empty, the authentication fails.
-
-    The Entra ID groups are associated with SFTPPlus roles if they have the same name.
-    The matching of the roles is case-sensitive.
 
 
 proxy

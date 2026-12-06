@@ -9,7 +9,6 @@ others might be unclear.
 This section tries to describe the meaning and usage of these special
 concepts and terms.
 
-..  contents:: :local:
 
 
 AAA

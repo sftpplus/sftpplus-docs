@@ -1,7 +1,6 @@
 Linux Installation
 ==================
 
-..  contents:: :local:
 
 
 Overview

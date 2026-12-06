@@ -1,7 +1,6 @@
 Content check
 =============
 
-..  contents:: :local:
 
 The `content-check` event handler is used to search a specific value inside the content of a file.
 It can also be used to compute and emit an event with the digest of a file.
@@ -96,7 +95,7 @@ digest_algorithm
     * sha1
     * sha224
     * sha256
-    * sha348
+    * sha384
     * sha512
 :Description:
     This is the name of the digest algorithm to be used when generating the digest value.

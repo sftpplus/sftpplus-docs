@@ -20,7 +20,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Virtual path overlaps an existing file or folder.
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -31,7 +31,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Could not switch process security context. %(details)s.
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -42,7 +42,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Modifying a virtual path is not allowed.
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -53,7 +53,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Could not write PID file at %(path)s.
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -64,7 +64,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Deleting Unix root folder is not allowed.
-:Groups: process, operational, failure, failure-high, compat
+:Groups: process, operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -75,7 +75,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Failed to remove group "%(group)s" from "%(path)s". %(details)s
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -86,7 +86,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Could not get home folder for user "%(username)s". %(details)s
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -97,7 +97,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Failed to get primary group for user "%(username)s".
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -108,7 +108,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Failed to set owner to "%(owner)s" for "%(path)s". %(details)s
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -119,7 +119,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Failed to add group "%(group)s" for "%(account)s". %(details)s
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -130,7 +130,7 @@ FTP / FTPS events
 ^^^^
 
 :Message: Failed to check that user "%(account)s" exists.  %(details)s
-:Groups: operational, failure, failure-high, compat
+:Groups: operational, failure, failure-high
 :Log level: `error`
 :From version: 1.6.0
 :Description: None
@@ -140,7 +140,7 @@ FTP / FTPS events
 10012
 ^^^^^
 
-:Message: Successfully opened file "%(path)s" for writing at offset %(offset)s. Path requested as "%(requested_path)s.
+:Message: Successfully opened file "%(path)s" for writing at offset %(offset)s.
 :Groups: authenticated, success, file-operation, ftp
 :Log level: `info`
 :From version: 2.4.0
@@ -149,10 +149,10 @@ FTP / FTPS events
   :offset: Position inside the file where the write will begin.
 
 
-  :path: Path as processed by the server.
+  :path: The virtual path opened for storage.
 
 
-  :requested_path: The path as it was requested by the client.
+  :requested_path: The path requested by the client.
 
 
 
@@ -161,16 +161,16 @@ FTP / FTPS events
 10013
 ^^^^^
 
-:Message: Failed to open file "%(path)s" for writing  at offset %(offset)s. Path requested as "%(requested_path)s. %(details)s
+:Message: Failed to open file "%(path)s" for writing at offset %(offset)s. %(details)s
 :Groups: authenticated, failure, file-operation, ftp
 :Log level: `warn`
 :From version: 2.4.0
 :Description: None
 :Data:
-  :path: Path as processed by the server.
+  :path: The virtual path targeted for storage.
 
 
-  :requested_path: The path as it was requested by the client.
+  :requested_path: The path requested by the client.
 
 
 
@@ -180,7 +180,7 @@ FTP / FTPS events
 ^^^^^
 
 :Message: Clients are required to send a valid certificate. Maybe the client did not send a certificate or the client certificate is not valid. %(details)s
-:Groups: session, failure, ftp
+:Groups: session, failure, authentication-failure, ftp
 :Log level: `warn`
 :From version: 1.6.0
 :Description: None
@@ -323,6 +323,13 @@ FTP / FTPS events
 :Log level: `trace`
 :From version: 1.6.0
 :Description: FTP APPE command request was received from the client.
+:Data:
+  :path: The virtual path targeted for storage.
+
+
+  :requested_path: The path requested by the client.
+
+
 
 
 
@@ -348,7 +355,7 @@ FTP / FTPS events
 ^^^^^
 
 :Message: No authentication method was enabled for this service.
-:Groups: session, failure, failure-high, failure-specific, ftp
+:Groups: session, failure, authentication-failure, failure-high, failure-specific, ftp
 :Log level: `error`
 :From version: 1.7.4
 :Description: None
@@ -359,7 +366,7 @@ FTP / FTPS events
 ^^^^^
 
 :Message: User "%(username)s" is required to authenticate using a SSL certificate.
-:Groups: session, failure, ftp, failure-specific
+:Groups: session, failure, authentication-failure, ftp, failure-specific
 :Log level: `warn`
 :From version: 1.7.4
 :Description: None
@@ -384,7 +391,7 @@ FTP / FTPS events
 10030
 ^^^^^
 
-:Message: Data connection closed. Protected using %(encryption)s. Received: %(received)s. Sent %(sent)s. Speed %(speed)s bytes/second. Duration %(duration)s. %(host_address)s:%(host_port)s - %(peer_address)s:%(peer_port)s . Client certificate: %(certificate)s
+:Message: Data connection closed. Protected using %(encryption)s. Received: %(received)s. Sent %(sent)s. Speed %(speed)s bytes/second. Duration %(duration)s. %(host_address)s:%(host_port)s - %(peer_address)s:%(peer_port)s . Client certificate: %(certificate)s. %(reason)s
 :Groups: authenticated, informational, ftp
 :Log level: `trace`
 :From version: 1.8.1
@@ -406,6 +413,9 @@ FTP / FTPS events
 
 
   :peer_port: Port number of the remote data connection peer.
+
+
+  :reason: Reason for closing the data connection.
 
 
   :received: Size of data read from the data connection.
@@ -500,13 +510,16 @@ FTP / FTPS events
 10034
 ^^^^^
 
-:Message: Command connection closed. Protected using %(encryption)s. Client connected with certificate: %(certificate)s
+:Message: Command connection closed. Protected using %(encryption)s. Client connected with certificate: %(certificate)s. %(reason)s
 :Groups: authenticated, informational, ftp
 :Log level: `trace`
 :From version: 1.6.0
 :Description: None
 :Data:
   :certificate: The certificate of the remote client.
+
+
+  :reason: Reason for closing the command connection.
 
 
 
@@ -579,6 +592,13 @@ FTP / FTPS events
 :Log level: `info`
 :From version: 2.4.0
 :Description: None
+:Data:
+  :path: The virtual path opened for storage.
+
+
+  :requested_path: The path requested by the client.
+
+
 
 
 
@@ -590,6 +610,10 @@ FTP / FTPS events
 :Log level: `warn`
 :From version: 2.4.0
 :Description: None
+:Data:
+  :path: The path requested by the client.
+
+
 
 
 
@@ -784,7 +808,7 @@ FTP / FTPS events
 ^^^^^
 
 :Message: FTP(S) access started at "%(real_path)s" as "%(virtual_path)s".
-:Groups: authentication, authenticated, success, ftp
+:Groups: authentication, authentication-success, authenticated, success, ftp
 :Log level: `info`
 :From version: 1.6.0
 :Description: None
@@ -1042,7 +1066,10 @@ FTP / FTPS events
 :From version: 1.6.0
 :Description: FTP STOR command request was received from the client.
 :Data:
-  :path: The path as it will be processed by the command.
+  :path: The virtual path targeted for storage.
+
+
+  :requested_path: The path requested by the client.
 
 
 
@@ -1051,22 +1078,39 @@ FTP / FTPS events
 10078
 ^^^^^
 
-:Message: Close successfully received file "%(path)s". Wrote %(total)s bytes at %(speed)s bytes/second in %(duration)s seconds.
+:Message: Successfully received file "%(path)s". Wrote %(total)s bytes at %(speed)s bytes/second in %(duration)s seconds.
 :Groups: authenticated, success, file-operation, operation-write, ftp
 :Log level: `info`
 :From version: 1.6.0
-:Description: None
+:Description: Generated at the end of the upload after the file is closed.
+:Data:
+  :path: Final virtual path of the uploaded file.
+
+
+  :real_path: Final path of the uploaded file on disk.
+
+
+  :requested_path: The path requested by the client.
+
+
 
 
 
 10079
 ^^^^^
 
-:Message: Close for failed receive file "%(path)s". Wrote %(total)s bytes at %(speed)s bytes/second in %(duration)s seconds. %(details)s
+:Message: Failed to receive file "%(path)s". Wrote %(total)s bytes at %(speed)s bytes/second in %(duration)s seconds. %(details)s
 :Groups: authenticated, failure, failure-high, file-operation, operation-write, ftp
 :Log level: `error`
 :From version: 1.6.0
-:Description: None
+:Description: Generated when the upload of a file fails. The storage file was closed.
+:Data:
+  :path: The virtual path targeted for storage.
+
+
+  :requested_path: The path requested by the client.
+
+
 
 
 
@@ -1437,7 +1481,7 @@ FTP / FTPS events
 ^^^^^
 
 :Message: Connection to FTP/FTPS was authenticated.
-:Groups: authenticated, informational, ftp, client-side
+:Groups: authenticated, informational, authentication-success, ftp, client-side
 :Log level: `trace`
 :From version: 3.2.0
 :Description: FTP client auth accepted.

@@ -1,7 +1,6 @@
 IBM MQ Transfers
 ================
 
-..  contents:: :local:
 
 
 Overview

@@ -4,7 +4,6 @@ Local file
 To configure an event handler which sends events to a local file system,
 use the type `local-file`.
 
-..  contents:: :local:
 
 
 Introduction

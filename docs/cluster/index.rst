@@ -30,8 +30,11 @@ to name just a few.
 
 Prometheus monitoring is available for cluster deployments through each instance's Web Manager service.
 Enable Web Manager on each instance you want to monitor and configure Prometheus to scrape its `/metrics` endpoint separately.
-Each endpoint reports only the local process; the controller does not aggregate metrics from other nodes.
+Activity counters and process metrics describe only the local instance;
+the controller does not aggregate these metrics from other nodes.
 See :doc:`Prometheus metrics </developer/prometheus-metrics>` for configuration and access requirements.
+
+The controller's last-login reports and `sftpplus_user_info` identity metadata include logins from all cluster members.
 
 
 .. grid:: 1 1 2 2
@@ -63,6 +66,12 @@ See :doc:`Prometheus metrics </developer/prometheus-metrics>` for configuration 
 
         This section explains the different cluster operation modes and provides guidance on their configuration.
 
+    .. grid-item-card:: :octicon:`book` Log and audit
+        :link-type: doc
+        :link: ./log-and-audit
+
+        Choose how to collect and review activity from all cluster nodes.
+
     .. grid-item-card:: :octicon:`stack` Client-side transfers with failover
         :link-type: doc
         :link: ./transfers
@@ -78,4 +87,5 @@ See :doc:`Prometheus metrics </developer/prometheus-metrics>` for configuration 
     node-sync
     pools
     operation
+    log-and-audit
     transfers

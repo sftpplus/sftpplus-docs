@@ -29,17 +29,50 @@ However, for most such changes, there are backward-compatible options that can b
 
 Upgrades are also used to remove support for obsolete protocols, outdated security mechanisms, and end-of-life versions of supported operating systems.
 
+You can temporarily suspend automatic transfer activation during an update or upgrade
+to test transfers individually after restarting the updated installation.
+See :ref:`activating and suspending transfers <transfers-activation>` for the procedure.
+
 Before proceeding with an update or an upgrade, ensure that SFTPPlus
 and all its file transfer services are stopped.
 
-Then, make sure to backup the SFTPPlus configuration
-located inside the "configuration" directory of the installation path.
+Then, back up the `configuration` directory in the installation path.
+Keep the backup with the software version it belongs to, and protect it because it can contain secrets.
 
 The previous configuration is automatically updated to the newer version as needed.
 Reinitializing the configuration or the service account and groups is not required.
 
+..  note::
+
+    When configuration options are moved or renamed, values defined in external override files or cluster node variables require manual migration.
+    Update those values to use the new option names and sections on each affected instance or cluster pool.
+
 Consult the :doc:`Server Release Notes<./release-notes>`,
 as they contain detailed information on the steps required for updating between specific versions.
+
+
+.. _configuration-migration-and-rollback:
+
+Configuration migration and rollback
+------------------------------------
+
+The `[server] __config_version_marker__` marker records the configuration's major and minor schema version as a number.
+On startup, SFTPPlus compares its major and minor version with the version in the file.
+For a supported configuration, it creates any missing default components and then applies each required schema migration in order.
+Bugfix releases, release candidates, and other development releases do not require separate configuration migrations.
+When the major and minor versions already match, no schema migration is needed.
+
+An existing configuration without `[server] __config_version_marker__` is treated as an older schema and migrated automatically.
+Do not change the version value manually.
+Doing so skips the migration steps and may leave settings that the server cannot use.
+
+Before saving a changed configuration, SFTPPlus copies the original INI to a file beside it, named `server.backup_before_VERSION.ini` for `server.ini`.
+If the backup cannot be saved, SFTPPlus logs an event and continues with the migrated configuration.
+The main INI is saved only after every migration step and configuration validation succeeds.
+If either fails, the main INI remains unchanged.
+
+If you return to an earlier SFTPPlus release, restore the configuration directory from a backup made for that release before starting it.
+A newer configuration cannot be migrated backwards; startup reports an error asking you to restore the backup.
 
 
 Updating to latest version
@@ -54,6 +87,109 @@ follow the general update procedure for your operating system.
 It is important that you check the latest version and changes,
 as well as recommended update procedures in the
 :doc:`Server Release Notes<./release-notes>`.
+
+
+AS2 location profiles
+^^^^^^^^^^^^^^^^^^^^^
+
+AS2 locations store local identity and remote partner settings in separate `[profiles/UUID]` INI configuration sections.
+Each `[locations/UUID]` section references these profiles through `as2_local_profile` and `as2_remote_profile`.
+Message transmission settings, such as encryption, signatures, compression, and MDN handling, remain in the location.
+The rules for which files to move remain in transfers.
+
+Existing AS2 locations are automatically migrated when the configuration is loaded.
+The migration creates enabled local and partner profiles and updates the location to reference them.
+Existing AS2 identifiers, certificates, receiving URLs, HTTP credentials, and TLS settings are preserved.
+No manual conversion of existing AS2 locations is required when their values are defined in the main configuration file.
+Move any AS2 values defined through external overrides or cluster node variables into the corresponding profiles manually.
+
+Update custom configuration templates or scripts that create AS2 locations to define and reference the separate profiles.
+See :doc:`AS2 profiles </configuration-client/as2-profiles>` for the new configuration options.
+
+AS2 locations no longer offer the configuration Test action.
+Send a file through a transfer to verify AS2 delivery and receipt handling.
+
+
+AS2 receiving services
+^^^^^^^^^^^^^^^^^^^^^^
+
+HTTP and HTTPS services now reference an `as2-local` profile through `as2_local_profile` to receive AS2 files.
+The profile's `private_certificate` replaces the service's `as2_receive_private_certificate` setting.
+The AS2 URL name is now configured on the local profile as `as2_receive_name`.
+HTTP POST upload settings remain on each service.
+AS2 receive paths are configured on partner profiles.
+
+Existing HTTP and HTTPS services are automatically migrated after vault items are migrated.
+The migration creates local AS2 profiles and updates those services to reference them.
+Services that used the same private certificate and receive URL name share one local profile.
+Distinct URL names result in separate local profiles, even when the services share a private certificate.
+Services without an explicit private certificate use the default server certificate and are migrated too.
+No manual conversion is required for AS2 settings defined in the main configuration file.
+Cluster node overrides for `as2_receive_private_certificate` are migrated with their services.
+If an external configuration template or script sets that option, update it to set `private_certificate` on the selected local profile.
+Existing service `as2_receive_name` values are copied to their local profiles.
+Previously empty receive URL names continue to use `/as2receive`; only an explicit `/` selects the root URL.
+Update external configuration templates and overrides to set the URL name on the selected local profile.
+Node-specific overrides of the old service option are not moved automatically; those nodes use the profile's URL until you move their overrides to the profile.
+HTTP POST overrides remain on the service.
+
+Update custom configuration templates or scripts that create HTTP or HTTPS services to define and reference an `as2-local` profile when AS2 file receiving is required.
+See :doc:`AS2 profiles </configuration-client/as2-profiles>` for the profile settings.
+
+The service's selected local profile is used for all partners receiving through it.
+Every enabled partner profile can receive through every AS2-enabled HTTP or HTTPS service.
+
+AS2 settings are moved from existing accounts into independent `as2-partner` profiles.
+AS2 locations are migrated first.
+If exactly one partner profile has the same AS2 identifier as an account,
+the account's AS2 settings are added to that profile, preserving its outgoing connection settings.
+Otherwise, a separate partner profile is created.
+The accounts keep their names and all non-AS2 settings.
+Each migrated profile is named `USERNAME AS2 Partner`; a unique suffix is added if that name is already in use.
+The account name becomes the partner's AS2 identifier and incoming HTTP username.
+The existing password hash is preserved as the incoming `password`.
+Disabled accounts become disabled partner profiles.
+Trusted certificates, the HTTP authentication requirement, and asynchronous MDN HTTPS trust are transferred to the partner profile.
+When the legacy HTTP authentication requirement varies between the account's groups or nodes, migration requires HTTP authentication if any of those paths required it.
+Node-specific certificate and asynchronous MDN trust values remain node-specific on the migrated profile.
+The legacy group option is removed from every group.
+
+The migration resolves each account's home folder, including inherited group settings,
+and combines it with the receive path from the first AS2-enabled HTTPS service to set the partner's absolute `receive_path`.
+If there is no enabled HTTPS service accepting AS2 messages, the resolved account home folder is used without an additional receive path.
+An unresolved home folder, including `${OS_HOME}`, leaves `receive_path` empty;
+configure an absolute directory before that partner can receive files.
+Node-specific passwords and resolved receive paths remain node-specific.
+The service's `as2_receive_path` and `as2_pending_path` options are removed.
+Received files now use temporary names in the partner's receive directory and are renamed after validation.
+Review the resulting receive paths if the installation used several AS2 services with different directories.
+
+AS2 partners inherit file permissions, source IP rules, file limits, virtual folders, and home folder creation settings from the default group.
+Settings from the migrated account or its other groups no longer apply to AS2 receiving.
+Review the default group and service connection and security settings before upgrading if AS2 access relied on account restrictions.
+Existing accounts remain available for SFTP, FTP, WebDAV, and the Web Client.
+The service or inherited server authentication list must include an active application authentication method.
+External authentication methods cannot supply AS2 partners.
+Define incoming partners in the main configuration instead.
+
+Outgoing HTTP credentials on partner profiles use `outgoing_username` and `outgoing_password`.
+The incoming HTTP username is `incoming_username`, and `password` stores the incoming password hash.
+Update configuration templates and scripts to use these separate credentials.
+
+
+Web Client generations
+^^^^^^^^^^^^^^^^^^^^^^
+
+The first-generation Web Client (`ui-gen-1`) is no longer available.
+Configuration migration changes existing `ui-gen-1` selections to `ui-gen-2`.
+Upgrade to `ui-gen-3` for the current Web Client.
+Choose `ui-gen-2` if users still need to transfer files with Internet Explorer 11.
+
+When switching to `ui_version = ui-gen-3`, update any custom CSS files in the service's `theme_path` directory.
+The third-generation Web Client uses different HTML and CSS,
+so styles written for earlier generations are not compatible.
+Use the documented color variables for branding and check the updated styles in both light and dark themes.
+See :doc:`Web Client branding </operation/web-client-branding>` for the supported customizations.
 
 
 Updating from trial version
@@ -139,8 +275,9 @@ Runtime and browser compatibility
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 SFTPPlus 6 uses Python 3.14 and OpenSSL 4.
-Internet Explorer 11 is no longer supported.
-Use a supported modern browser to access Web Manager and Web Client.
+Internet Explorer 11 is no longer supported by Web Manager or the third-generation Web Client.
+Use a modern browser to access these applications.
+The second-generation Web Client remains available for Internet Explorer 11 users.
 
 
 IBM MQ and Microsoft Purview on Linux

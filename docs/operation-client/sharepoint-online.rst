@@ -1,7 +1,6 @@
 SharePoint Online sites
 =======================
 
-..  contents:: :local:
 
 
 Overview
@@ -12,7 +11,7 @@ This page describes how to configure Entra ID and SharePoint Online to allow SFT
 Check the separate :doc:`reference documentation for SharePoint Online</configuration-client/sharepoint-online>`,
 which describes all the configuration options available for a `sharepoint-online` location.
 
-There are 2 main non-SFTPPlus components that needs to be configured:
+Two external components need configuration:
 
 * Entra ID authentication and authorization
 * SharePoint Online sites permissions
@@ -100,9 +99,9 @@ Advantages of `sharepoint-online`:
 * Multi-factor authentication can be enabled to the full organization without any exceptions.
 
 Disadvantages of `sharepoint-online`:
-* Requires administrative access to Azure EntraID to setup the SFTPPlus application id and secret.
-* No UI to setup permissions to a site. You will need to use PowerShell command line tools
-* Permissions can only be set as read-only, read-write, manage, full to the whole site. There is no support to setup separate permissions for SharePoint site items like document libraries.
+* Requires administrative access to Entra ID to register the SFTPPlus application and configure its credentials.
+* No UI to set up permissions for a site. Use PowerShell command line tools.
+* Permissions apply to the whole site as read-only, read-write, manage, or full. Separate permissions for SharePoint site items, such as document libraries, are not supported.
 * File changes are recorded as `SharePoint App` without any activity details.
 
 
@@ -115,10 +114,11 @@ The SFTPPlus application will be registered for your directory ID (tenant ID) an
 
 This is done via the Entra ID `App registrations` page.
 
-As part of the application registration process you also need to define a client secret.
-This is configured inside the SFTPPlus location as the `password` configuration option.
+For `authentication_method = entra-id`, create a client secret and configure it as the location's `password`.
+For `authentication_method = workload-identity`, configure a federated identity credential instead.
 
-The generated directory ID and application ID found in Entra ID are configured inside the SFTPPlus location configuration.
+For `entra-id` authentication, configure the generated directory ID and application ID in the SFTPPlus location.
+For workload identity, SFTPPlus reads these IDs from the Azure identity environment variables.
 
 The OAuth2 `Client Credentials Grant` authentication flow is used by SFTPPlus.
 

@@ -1,7 +1,6 @@
 Pools definition
 ================
 
-..  contents:: :local:
 
 
 Introduction

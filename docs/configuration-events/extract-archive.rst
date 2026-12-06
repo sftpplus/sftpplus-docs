@@ -4,7 +4,6 @@ Extract archive / uncompress
 The `extract-archive` event handler can be configured to extract
 archive / compressed files to a specific destination.
 
-..  contents:: :local:
 
 
 Introduction

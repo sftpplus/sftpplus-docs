@@ -6,7 +6,6 @@ When performing a transfer, SFTPPlus can convert the content of the source file 
 The conversion happens as the file is transferred, without loading the whole file into memory.
 
 
-..  contents:: :local:
 
 
 Configuring content conversion

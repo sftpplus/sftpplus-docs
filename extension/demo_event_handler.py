@@ -149,6 +149,18 @@ class DemoEventHandler(object):
             # The extension can return a text that is logged as an event.
             return 'Extension is not active from this user.'
 
+        if event.account.name == 'partial-failure-user':
+            # Emit completed work before propagating the error to the handler.
+            raise RuntimeError(
+                [
+                    {
+                        'event_id': '20201',
+                        'message': 'Completed part of the demo work with success.',
+                    }
+                ],
+                ValueError('Failed to complete the demo work.'),
+            )
+
         if event.account.name == 'test@proatria.onmicrosoft.com':
             # The extension has access to the Entra ID OAuth2 token.
             return 'Entra ID token: {}'.format(event.account.token)

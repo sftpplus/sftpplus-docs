@@ -3,7 +3,6 @@
 Transfers scheduling
 ====================
 
-..  contents:: :local:
 
 
 Introduction
@@ -65,7 +64,6 @@ Once the events are defined, review and apply the configuration changes to save 
     The last and second last days of the month cannot be combined with numbered days 26 through 31.
     Numbered days absent from a month are skipped.
 
-To change an action, remove it and add its replacement.
 Remove all actions to make the transfer active at all times.
 
 ..  figure:: /static/guides/transfer-schedule-light.png

@@ -9,7 +9,6 @@ rule. A custom database can contain a different set of codes.
    :header: "Code", "Country or territory name"
    :widths: 1, 4
 
-   "AC", "Ascension Island"
    "AD", "Andorra"
    "AE", "United Arab Emirates"
    "AF", "Afghanistan"
@@ -17,7 +16,6 @@ rule. A custom database can contain a different set of codes.
    "AI", "Anguilla"
    "AL", "Albania"
    "AM", "Armenia"
-   "AN", "Netherlands Antilles (historical)"
    "AO", "Angola"
    "AQ", "Antarctica"
    "AR", "Argentina"
@@ -224,7 +222,6 @@ rule. A custom database can contain a different set of codes.
    "SX", "Sint Maarten"
    "SY", "Syria"
    "SZ", "Eswatini"
-   "TA", "Tristan da Cunha"
    "TC", "Turks & Caicos Islands"
    "TD", "Chad"
    "TF", "French Southern Territories"

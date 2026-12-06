@@ -1,7 +1,6 @@
 Container deployment
 ====================
 
-..  contents:: :local:
 
 
 Overview

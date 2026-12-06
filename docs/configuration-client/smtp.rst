@@ -1,7 +1,6 @@
 Send files as email attachments
 ===============================
 
-..  contents:: :local:
 
 
 Introduction

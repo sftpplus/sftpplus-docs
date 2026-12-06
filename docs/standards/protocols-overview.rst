@@ -9,7 +9,6 @@
 SSL / TLS / SSH protocols overview
 ==================================
 
-..  contents:: :local:
 
 
 Introduction

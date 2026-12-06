@@ -7,7 +7,6 @@ An `smb` location provides access to an SMB
 SMB versions 3 and 2 are supported, but version 1 is not.
 Access over UDP is not included either.
 
-..  contents:: :local:
 
 
 Introduction

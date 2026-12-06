@@ -1,7 +1,6 @@
 Overview of Supported File Transfer Protocols
 =============================================
 
-..  contents:: :local:
 
 
 Introduction

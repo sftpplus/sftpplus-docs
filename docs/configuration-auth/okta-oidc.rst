@@ -1,7 +1,6 @@
 Okta OpenID Connect
 ===================
 
-..  contents:: :local:
 
 
 Introduction
@@ -30,6 +29,8 @@ Get in touch if you would like SFTPPlus to always ask for the Okta username.
 
 The Okta authentication process should finalize in less than two minutes.
 For security reasons, SFTPPlus rejects delayed authentication requests.
+
+.. include:: oidc-login-limits.include.rst
 
 For SFTPPlus to integrate with Okta authentication,
 it needs to be able to initiate **outgoing connections** to your Okta org authorization server over HTTPS port 443.
@@ -217,7 +218,6 @@ group_association
 
     If the authenticated user has no associated SFTPPlus group in Okta cloud and `base_groups` is empty, the authentication fails.
 
-    The Okta groups are associated with SFTPPlus groups if they have the same name.
     The matching of the groups is case-sensitive.
 
 
@@ -258,7 +258,9 @@ roles_association
 
     When set to `base-and-cloud-groups`,
     it associates the administrator with the list of roles defined via the `base_roles` option
-    and the SFTPPlus roles having the same name as the Okta groups that this user is a member of.
+    and the SFTPPlus roles whose `external_groups_association` contains an Okta group name for that user.
+    Explicit associations are case-insensitive and take precedence over matching role names.
+    When a cloud group has no explicit association, its name is matched to the SFTPPlus role name.
 
     If the user is associated with Okta groups for which there is no configured role in SFTPPlus, those groups are ignored.
 
@@ -267,7 +269,6 @@ roles_association
 
     If the authenticated user has no associated SFTPPlus roles in Okta cloud and `base_roles` is empty, the authentication fails.
 
-    The Okta groups are associated with SFTPPlus roles if they have the same name.
     The matching of the roles is case-sensitive.
 
 

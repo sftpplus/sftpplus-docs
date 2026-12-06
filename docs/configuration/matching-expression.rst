@@ -1,7 +1,6 @@
 Matching expressions
 ====================
 
-..  contents:: :local:
 
 
 Introduction
@@ -24,12 +23,22 @@ In order to instruct SFTPPlus how to match, we use the
 `MODIFIERS` are optional and specific to each method.
 When no `METHOD_ID` is specified, the `globbing` method is used.
 
+The Web Manager source filter editor previews patterns against example file names or paths.
+
+..  figure:: /static/guides/source-filter-editor-light.png
+    :figclass: light-only
+    :alt: Source filter editor with two glob patterns and sample file matches.
+
+..  figure:: /static/guides/source-filter-editor-dark.png
+    :figclass: dark-only
+    :alt: Source filter editor with two glob patterns and sample file matches.
+
 
 Globbing
 --------
 
 Globbing expressions provide a simple method for selecting values.
-It is not suitable for excluding based on a certain pattern.
+SFTPPlus also supports excluding values with a leading `!`.
 
 When globbing expressions are used, the values are matched using
 case-insensitive matching and matching is done across multiple lines.
@@ -52,28 +61,47 @@ For example, `[?]` matches the character `?`.
 
 To only match PDF files, use the following configuration::
 
-    [services/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
     source_filter = *.pdf
 
-You can define multiple globbing expression which will match if any of the
-sub-expression is a match.
-To match both PDF or TXT files, use the following configuration.
-This will match both files like ``report.pdf`` or `summary.txt`::
+For a transfer's `source_filter`, define multiple expressions on separate lines.
+The following configuration matches PDF or TXT files, such as `report.pdf` or `summary.txt`::
 
-    [services/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
-    source_filter = *.pdf | *.txt
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    source_filter =
+        *.pdf
+        *.txt
+
+Existing pipe-separated simple globs in `source_filter` are migrated to separate lines.
+Explicit expressions and globs containing path separators remain unchanged.
+The `|` inside a regular expression remains a regex alternative.
 
 To not match temporary files, you can exclude them with the following
 configuration (this will match all files not ending with `.tmp`)::
 
-    [services/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
     source_filter = ! *.tmp
 
-To exclude all files ending with either `.tmp` or `.filepart`, use the
-exclamation mark only once, at the very beginning of the whole expression::
+To exclude all files ending with either `.tmp` or `.filepart`, use a separate exclusion expression for each pattern::
 
-    [services/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
-    source_filter = ! *.tmp | *.filepart
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    source_filter =
+        ! *.tmp
+        ! *.filepart
+
+You can combine inclusion and exclusion expressions in the same `source_filter`.
+A file must match at least one inclusion expression, if any are configured,
+and must not match any excluded pattern.
+With only exclusion expressions, all other files are selected.
+An empty `source_filter` selects all source files.
+For example, the following filter selects PDF files but skips any whose name starts with `draft-`::
+
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    source_filter =
+        *.pdf
+        ! draft-*
+
+It selects `report.pdf` but rejects `draft-report.pdf`, even though both names match `*.pdf`.
 
 
 For multi-line matching, you can for example use
@@ -86,10 +114,20 @@ to match the following text::
     </Response>
     MORE TEXT
 
-You can also define a globbing pattern using the following explicit syntax::
+Since 4.16.0, a glob containing `/` or a backslash matches the full source path; a glob without a path separator matches only the file name.
 
-    [services/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
-    source_filter = g/*.pdf | *.txt/
+..  note::
+
+    On Linux and macOS, a file name may contain a backslash, but transfer source filters treat it as a path separator and match against the full source path.
+    Avoid backslashes in file names for compatibility with Windows.
+
+The following filter selects PDF or TXT files under `/srv/reports/`, such as `/srv/reports/summary.pdf`,
+but does not select `/srv/archive/summary.pdf`::
+
+    [transfers/1ee4337a-22f7-4a67-9a77-5c3a508a8158]
+    source_filter =
+        /srv/reports/*.pdf
+        /srv/reports/*.txt
 
 
 Date and time globbing expressions
@@ -155,6 +193,8 @@ To do that use the following expression (note the `-1d` value at the end)::
 Regular Expressions
 -------------------
 
+For `source_filter`, regular expressions match file names rather than full source paths.
+
 To instruct the matching to be done using regular expressions,
 the configured expression needs to be marked as ``m/EXPRESSION/``.
 
@@ -196,20 +236,20 @@ the leading ``*m/*`` and trailing ``*/*`` markers).
 For example, to only match PDF files whose file names extensions are
 either  ``*.pdf*`` or ``*.PDF*`` , use the following configuration::
 
-    [services/27a31405-a963-4fb9-b4ee-09d415b1a30a]
+    [transfers/27a31405-a963-4fb9-b4ee-09d415b1a30a]
     source_filter = m/.*\.pDf$/i
 
 In the case that you want to transfer only PDF files whose file name
 extensions are strictly ``*.pdf`` , use the following configuration::
 
-    [services/27a31405-a963-4fb9-b4ee-09d415b1a30a]
+    [transfers/27a31405-a963-4fb9-b4ee-09d415b1a30a]
     source_filter = m/.*\.pdf$/
 
 To **exclude** all files with the .pdf extension you can use the leading
 *e/* marker to negate the define expression.
 This avoids using the regex look-around zero-length assertion rules::
 
-    [services/27a31405-a963-4fb9-b4ee-09d415b1a30a]
+    [transfers/27a31405-a963-4fb9-b4ee-09d415b1a30a]
     source_filter = e/.*\.pdf$/
 
 Regular expression matchings, including the exclusion matching,
@@ -223,5 +263,5 @@ For example, to match only values like
 ``previous-report-1.pdf`` use the anchors to explicitly instruct an exact
 match from start to end, like so::
 
-    [services/27a31405-a963-4fb9-b4ee-09d415b1a30a]
+    [transfers/27a31405-a963-4fb9-b4ee-09d415b1a30a]
     source_filter = m/^report-\d\.pdf$/

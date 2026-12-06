@@ -1467,3 +1467,45 @@ Automated file transfers events
   :path: Path to the source directory.
 
 
+
+
+
+60087
+^^^^^
+
+:Message: Failed to restart monitoring "%(path)s" on "%(location)s". Retrying %(retries_left)s more times after %(delay)s seconds. %(details)s
+:Groups: failure, transfer, client-side
+:Log level: `warn`
+:From version: 6.3.0
+:Description: The source location reconnected, but the directory listing required to restart monitoring failed.
+:Data:
+  :delay: Number of seconds before the next attempt.
+
+
+  :location: Name of the source location.
+
+
+  :path: Path to the source directory.
+
+
+  :retries_left: Number of remaining attempts to restart monitoring.
+
+
+
+
+
+60088
+^^^^^
+
+:Message: HTTP response skipped because stored response "%(path)s" already exists.
+:Groups: informational, location-operation, client-side
+:Log level: `trace`
+:From version: 6.3.0
+:Description: An existing stored HTTP response is retained according to the skip overwrite rule.
+:Data:
+  :path: Path to the existing stored response.
+
+
+  :real_path: Absolute path to the stored response in the host filesystem.
+
+

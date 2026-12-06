@@ -3,7 +3,6 @@ Oracle Database
 
 An `oracle-db` location provides access to an Oracle Database instance.
 
-..  contents:: :local:
 
 
 Introduction

@@ -1,7 +1,6 @@
 Identity and Access Management for administrators (IAM)
 #######################################################
 
-..  contents:: :local:
 
 
 Introduction
@@ -58,6 +57,10 @@ Each permission definition consists of:
 1. an expression matching the permission target
 2. a list of permission actions.
 
+Write one definition per line, separating the target and actions with commas.
+An empty permission list grants full administrative access.
+If a definition contains only a target, its action defaults to `all`.
+
 You can define a single permission-matching expression to target multiple
 configuration options or a class of configuration options.
 
@@ -85,38 +88,70 @@ configuration can be used::
 Check the :doc:`Roles configuration page <./roles>` for more details about configuring roles.
 
 
+Available permission actions
+============================
+
+* `all` - allow any action
+* `read` - allow inspecting configuration values, component state, and active connections
+* `ini` - allow exporting INI configuration, including plain text secrets
+* `update` - allow changing configuration values or component state, including starting or stopping a component and closing its connections
+* `create` - allow creating configuration elements
+* `delete` - allow removing configuration elements
+* `deny` - deny any action for a matching target and stop checking further rules.
+
+The `read` and `update` actions are independent.
+Grant both when an administrator needs to inspect and change a target.
+When `all` is combined with other allowed actions, it already includes them.
+When `deny` is combined with other actions in the same rule, it takes precedence.
+
+
 Available permission targets
 ============================
 
-Below is a list of the target groups that can be targeted based on
-member UUIDs, with or without an option name::
+The main target classes are:
+
+* `configuration` - configuration elements
+* `operation` - running components and their state
+* `metrics` - process metrics in Prometheus format
+* `sync` - full configuration synchronization for cluster nodes.
+
+Available permission targets include:
 
 * me
 * configuration/accounts[/{UUID}]
 * configuration/groups[/{UUID}]
 * configuration/roles[/{UUID}]
 * configuration/administrators[/{UUID}]
+* configuration/cluster-pools[/{UUID}]
 * configuration/authentications[/{UUID}]
 * configuration/resources[/{UUID}]
-* configuration/event_handlers[/{UUID}]
+* configuration/security-policies[/{UUID}]
+* configuration/event-handlers[/{UUID}]
 * configuration/services[/{UUID}]
 * configuration/locations[/{UUID}]
 * configuration/transfers[/{UUID}]
 * configuration/vault-items[/{UUID}]
+* configuration/external-vault-items[/{UUID}]
+* configuration/node-variables
 * operation/authentications[/{UUID}]
 * operation/resources[/{UUID}]
-* operation/event_handlers[/{UUID}]
+* operation/security-policies[/{UUID}]
+* operation/event-handlers[/{UUID}]
 * operation/services[/{UUID}]
 * operation/locations[/{UUID}]
 * operation/locations/{UUID}/browse/[{PATH}]
 * operation/transfers[/{UUID}]
+* operation/status
 * logs[/{UUID}]
-* node_variables
 * reports
 * status
 
 Values in square brackets are optional.
-Values in curly brackets should be replaced with the actual UUID or PATH.
+Replace values in curly brackets with the actual UUID or path.
+Use the family names shown above in permission rules.
+
+Node variables can only be targeted as a collection with `configuration/node-variables`.
+Individual node variable IDs are not supported as permission targets.
 
 You can target a class of configurations,
 or any configuration of a certain type.
@@ -134,18 +169,72 @@ Access to `logs` (any activity logs) or `logs/{UUID}` (a specific activity log) 
 The `{UUID}` represents the database event handler identifier.
 
 
-The following configurations do not have a member UUID, so they can only be
-targeted using the option name:
+The following targets do not have a member UUID:
 
 * configuration/server
 * configuration/server/*
 * configuration/server/**OPTION-NAME**/
+* configuration/node-variables
+* operation/status
 * status
 * reports
 
 There is a special permission target named `sync` used to configure
 synchronization between the cluster controller and the cluster nodes.
 Administrative roles assigned to real persons should not use this target.
+
+
+Permission evaluation
+=====================
+
+For a nonempty permission list, rules are checked from top to bottom.
+Rules whose target expression does not match the requested target are skipped.
+For a matching target, an explicit `deny` rejects the request immediately.
+Otherwise, `all` or the requested action permits it immediately.
+If the requested action is not listed, evaluation continues with the next rule.
+If no rule permits the action, the request is denied.
+
+The order matters when using `deny`:
+it prevents later rules from granting access, but does not override an earlier rule that already permitted the action.
+Most roles do not need explicit `deny` rules because actions are denied unless allowed.
+
+
+INI export permissions
+======================
+
+The `ini` action permits viewing and exporting configuration as INI text,
+which omits `password` options and vault items.
+Direct INI exports of vault items are rejected, even with `ini` permission.
+The `read` action alone does not permit INI exports.
+
+For a component export, grant `ini` on its configuration path,
+such as `configuration/services/SERVICE_UUID` or `configuration/server`.
+For event handlers, use `configuration/event-handlers/HANDLER_UUID`.
+For a full export, grant `ini` on `configuration`.
+
+The export checks permission at the requested path only.
+This grant covers all remaining options in a component export and all remaining sections in a full export.
+Restrictions on child paths do not filter the exported INI.
+
+..  figure:: /static/guides/ini-configuration-light.png
+    :figclass: light-only
+    :alt: Web Manager INI configuration dialog in the light theme, showing sample SFTP settings and copy and download actions.
+
+..  figure:: /static/guides/ini-configuration-dark.png
+    :figclass: dark-only
+    :alt: Web Manager INI configuration dialog in the dark theme, showing the same sample SFTP settings.
+
+For example, this role allows reading configuration and exporting one service::
+
+    [roles/70c0-4e1d-8480]
+    name = service-ini-viewer
+    permissions =
+      configuration, read
+      configuration/services/SERVICE_UUID, ini
+
+To allow full INI exports, replace the last permission with `configuration, ini`.
+
+See :ref:`configuration-file-ini-export` for details about the exported content and its limitations.
 
 
 Multi-role permissions

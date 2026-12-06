@@ -10,7 +10,6 @@ the administrators are associated with one or more roles.
 
 This allows, for example, to easily disable access for all administrators associated with a particular role by simply disabling the role instead of having to disable every administrator.
 
-..  contents:: :local:
 
 
 Adding a new administrator via Web Manager
@@ -18,7 +17,13 @@ Adding a new administrator via Web Manager
 
 Administrators can be added or changed via Web Manager below.
 
-..  image:: /static/gallery/gallery-add-admin.png
+..  figure:: /static/gallery/gallery-add-admin-light.png
+    :figclass: light-only
+    :alt: Adding the JohnAdmin administrator in Web Manager, light theme.
+
+..  figure:: /static/gallery/gallery-add-admin-dark.png
+    :figclass: dark-only
+    :alt: Adding the JohnAdmin administrator in Web Manager, dark theme.
 
 
 Adding a new administrator via text configuration
@@ -33,7 +38,9 @@ Once defined, the UUID should not be changed.
 For more information, please see
 :doc:`the dedicated UUID documentation </configuration/introduction>`.
 
-An administrator can be an application-level account defined for accessing the Web Manager or a local operating system account belonging to an operating system group associated with a role.
+An administrator can be an application account defined in SFTPPlus,
+a delegated account authenticated by an identity provider,
+or a local operating system account belonging to an operating system group associated with a role.
 
 For example, to add a new administrator named **sa-admin**::
 
@@ -54,10 +61,39 @@ For example, to add a new administrator named **sa-admin**::
     These restrictions prevent denial of service attacks.
 
 
+.. _delegated-administrator-configuration:
+
+Delegated administrator configuration
+-------------------------------------
+
+A delegated administrator is configured in SFTPPlus and delegates authentication to an identity provider.
+SFTPPlus defines the administrator's roles and access restrictions.
+
+Set `type = delegated`.
+Any authentication method supporting delegated identities can use this configuration when its verified identity matches `external_account_association`.
+See :ref:`google-identity-access` for Google's username mapping and access requirements.
+
+For Google Identity, replace the example user ID `123456789012345678901` below with the user's actual Google ID.
+See :ref:`google-identity-user-id` for lookup instructions.
+This example uses the default `account_mapping = only-id`::
+
+    [administrators/804aab78-70c0-4e1d-8480-4979e169a0a2]
+    name = jane@example.com
+    enabled = yes
+    type = delegated
+    external_account_association = 123456789012345678901
+    roles = 404aab78-70c0-4e1d-8480-4979e169a0a4
+    source_ip_filter =
+
+Delegated administrators must be enabled and pass the configured source IP restrictions and role access checks.
+See :doc:`source IP filtering </configuration-auth/source-ip-filter>` for rule syntax and examples.
+
+
 Reset password
 --------------
 
-The Web Manager is a web-based administration interface access-protected through username and password credentials.
+These instructions apply to application administrators.
+Manage credentials for delegated administrators with their identity provider.
 
 During initial installation you are asked to define a username and a corresponding password for the default administration account.
 
@@ -91,6 +127,48 @@ the password generated from the previous step::
 Once the modified configuration file is saved, you can start the
 SFTPPlus service.
 You can then login to the Web Manager web page using the new credentials.
+
+
+type
+----
+
+:Default value: `application`
+:Optional: Yes
+:From version: 6.3.0
+:Values: * `application`
+         * `delegated`
+:Description:
+    Selects how the administrator is authenticated.
+
+    * `application`: Administrators use credentials stored in SFTPPlus.
+    * `delegated`: Administrators use an identity provider,
+      with roles and access restrictions defined in SFTPPlus.
+
+    ..  warning::
+        In cluster mode, do not manually change an administrator's `type` in the INI file without also assigning a new UUID to its `administrators/UUID` section.
+        Cluster synchronization does not change the type of an existing administrator with the same UUID.
+        Nodes can retain the previous administrator type and its local credentials.
+
+        Update any references to the old UUID and synchronize all nodes so that the old administrator is removed and the replacement is created.
+
+
+external_account_association
+----------------------------
+
+:Default value: Empty
+:Optional: Yes
+:From version: 6.3.0
+:Values: * Remote user ID or username, one per line.
+:Description:
+    Explicit external identities associated with this delegated administrator.
+    The authentication method's `account_mapping` controls whether usernames are accepted alongside IDs.
+    Google Identity uses the ID token's `sub` as the remote user ID.
+    See :ref:`google-identity-user-id` for lookup instructions.
+    Prefer IDs because usernames can change or be reassigned.
+    The local **Name** (`name`) is not used for matching, even with **Names or IDs**.
+
+    ..  note::
+        This option is available only for delegated administrators.
 
 
 enabled
@@ -139,6 +217,18 @@ description
         name = sa-operator
 
 
+email
+-----
+
+:Default value: Empty
+:Optional: Yes
+:From version: 6.3.0
+:Values: * Email address.
+:Description:
+    Email address associated with this administrator.
+    This contact information does not change the username used for authentication.
+
+
 theme
 -----
 
@@ -176,8 +266,10 @@ password
 :Values: * Password encrypted using a one-way cryptographic hash function.
          * Empty.
 :Description:
-    This option specifies the password used for validating the
-    credentials for this administrator.
+    This option specifies the password used for validating the administrator's credentials.
+
+    ..  note::
+        This option is available only for application administrators.
 
     It is stored encrypted using the cryptographic hash function SHA-256.
 
@@ -221,6 +313,10 @@ multi_factor_authentication
     This option specifies the One-Time Password shared secret associated with this administrator,
     stored as an `otpauth://` URL,
     as defined by the `Google Authenticator <https://github.com/google/google-authenticator/wiki/Key-Uri-Format>`_
+
+    ..  note::
+        This option is available only for application administrators.
+        Delegated administrators use the identity provider's multi-factor authentication.
 
     More information on 2-step authentication is available on the :doc:`cryptography guide </standards/cryptography>` page.
 

@@ -1,7 +1,6 @@
 IBM MQ Channel
 ==============
 
-..  contents:: :local:
 
 
 Introduction

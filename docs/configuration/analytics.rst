@@ -1,97 +1,175 @@
-Analytics and alerts
-====================
+Analytics and statistics
+========================
 
-..  contents:: :local:
 
 
 Introduction
 ------------
 
-The `analytics` resource is defined for monitoring and recording the
-activity and state of SFTPPlus.
+The `analytics` resource records activity and monitors the state of SFTPPlus.
+It always starts with SFTPPlus and starts automatically if stopped when another component needs it.
+Its configuration is created automatically with UUID `DEFAULT-ANALYTICS`.
 
-For example, it collects last user login information that can be
-later retrieved and displayed as a report inside the Web Manager.
-The logins span across all services configured on the server (FTP, SFTP,
-Web Manager, etc.).
+It records the last successful login for each account or administrator on each service.
+This information is available as a Web Manager report.
+Application account and administrator configuration pages also provide these records for the selected identity.
+All these views require read permission for reports.
+Each record includes the source IP address and its estimated country, autonomous system number (ASN), and network name,
+resolved when the report is requested using the currently loaded :doc:`IP geolocation database <geoip-database>`.
+GeoIP details are not stored in the analytics database,
+so updated geolocation data also applies to historical login records.
+Later logins replace the record for the same account and service;
+logins through other services remain separate, including services using the same protocol.
 
-At the configured interval, a dedicated event containing the usage counters is generated.
+In a cluster, the controller's report also includes successful logins from all nodes.
+The database stores the originating node's pool UUID and instance name with each login.
+Reports resolve pool names from the current configuration;
+records from deleted pools retain their pool UUID.
+Local logins have no pool UUID.
+Existing records have no instance name until a subsequent login updates them.
+Login records are updated asynchronously from authentication events,
+normally within five seconds after the events reach the analytics resource.
+The recorded timestamp is the time of authentication on the originating instance.
+Delayed events do not replace newer login records.
+Login events more than one hour ahead of the receiving server's clock are silently ignored by last-login reporting.
+Keep cluster instance clocks synchronized to avoid losing these updates.
+Malformed login events emit failure event `20191` and do not interrupt processing of subsequent events.
+Login recording and successful authentication counters are collected while the analytics resource is running.
 
-Exceptional events are emitted when the usage for a resource hits a certain
-value / limit.
-These events can be linked with the `email-sender` event handler,
-in order to raise alerts over email.
+The resource stores file activity and metrics history in one embedded SQLite database for reports and dashboard graphs.
+Removing an account from the configuration does not remove its last-login records from the analytics database.
+The saved identity continues to appear in `sftpplus_user_info` Prometheus metrics after the account is removed.
 
-An example for monitoring resource usage every 2 minutes (120 seconds),
-triggering an exceptional event
-when there are more than 1000 total active connections::
+At the configured monitoring interval, the resource emits events containing usage counters.
+It also emits an event when resource usage reaches a configured limit.
+You can connect these events to an `email-sender` event handler to receive alerts by email.
 
-    [resources/03c4-1caf-fee0]
-    enabled = yes
+For example, this analytics resource checks usage every two minutes and emits an event when more than 1000 connections are active::
+
+    [resources/DEFAULT-ANALYTICS]
     name = Analytics Engine
     type = analytics
     monitor_interval = 120
-    connections_count_trigger = 1000
+    connection_count_trigger = 1000
+
+The resource also monitors configuration for upcoming expiration of certificates, PGP keys, accounts, and passwords.
+See :doc:`alerts` for details and access rules.
 
 
-.. _configuration-analytics-certificate-warnings:
+Metrics history
+---------------
 
-Certificate and PGP key expiration warnings
--------------------------------------------
+Service, location, transfer, account, and process metrics are sampled every 30 seconds and when the resource stops.
+Account samples are stored only when their counters change.
+The Web Manager dashboard shows recorded metrics for the selected interval.
+The configuration page for each service and location also shows its own connection and authentication activity alongside file activity and separate byte graphs for successful and failed operations in each direction.
+Active connections are shown as daily peaks and as the highest peak in the selected range, rather than cumulative totals.
+Transfer pages show successful and failed files and bytes sent for that transfer.
+Account pages show successful logins, successful and failed files, and bytes sent and received across all services used by that account.
+Administrator logins are exposed through Prometheus, but administrator metrics are not stored in the embedded metrics database or shown as graphs.
+Failed logins are recorded for services, but not attributed to individual accounts or administrators.
+A rejected attempt using an account's username could come from its owner or a brute force attempt by someone else; the identity has not been verified.
+Administrators can review failed login attempts in the Web Manager Activity Log (audit log).
 
-The `analytics` resource warns when configured certificates or PGP keys have expired or are about to expire.
-Each warning triggers an event with code `20114` and identifies the affected component and certificate or PGP key setting.
-The checks run when SFTPPlus starts and once per day, at midnight.
+For administrator login analysis, filter the :doc:`Activity Log </administration/log-management>` by the `authentication-success` and `authentication-failure` event groups and the Web Manager service.
+The success group includes accepted authentication steps that may still require more credentials; count event `20137` for successful credential checks.
+Failure events record attempted usernames, which do not establish the identity of the person making the attempt.
 
-Certificate expiration warnings are also visible in the Web Manager to administrators whose :doc:`roles </administration/roles>` grant read access to the `analytics` resource.
-This access reveals the names and UUIDs of affected components, including accounts and locations, even when the administrator has no direct read access to those components.
-Viewing a warning does not grant access to the component's configuration.
-Administrators need the appropriate read and edit permissions for the affected component to resolve the warning.
+Active connections are not attributed to individual accounts or administrators.
+The percentage comparison uses the immediately preceding interval of the same length: the preceding number of days, months, or years selected in the graph.
+It ends at the matching server-local time of day.
+For example, at 14:30 today with 7 days selected, the comparison excludes samples after 14:30 on the final day of the previous period.
+When the preceding period has no activity, a percentage increase is unavailable.
+The 6-month graphs group values into seven-day intervals.
+The 1-year and 2-year graphs group values by calendar month.
+The number above each graph is the total for the selected range, or the highest peak for active connections.
 
-The checks cover the general server TLS certificate and certificates configured for enabled services, authentication methods, and event handlers.
-Certificates configured for locations and resources are also checked, including components such as FTPS locations and email clients that start on demand.
-Private certificates and configured trusted certificates are checked.
-PGP keys configured for signing, verification, encryption, and decryption in enabled OpenPGP event handlers are also checked.
-PGP keys without an expiration date do not generate expiration warnings.
+..  figure:: /static/configuration/analytics-dashboard-light.png
+    :alt: Successful and failed file counts, bytes sent and received, and daily activity graphs in the Web Manager.
+    :figclass: light-only
 
-For a set of trusted certificates, a warning reports the earliest certificate expiration.
-Pinned certificates and public keys are excluded from these checks.
+    Recorded activity for the default 7-day interval in the Web Manager dashboard.
 
-AS2 certificates are checked for both sending locations and receiving services, together with partner certificates configured for enabled accounts.
-HTTPS certificates configured for asynchronous AS2 MDN responses are also checked.
+..  figure:: /static/configuration/analytics-dashboard-dark.png
+    :alt: Successful and failed file counts, bytes sent and received, and daily activity graphs in the Web Manager.
+    :figclass: dark-only
+
+    Recorded activity for the default 7-day interval in the Web Manager dashboard.
+
+Dashboard values summarize file activity, transferred bytes, and connection peaks in the selected range.
+By default, these metrics samples and activity records are stored in `configuration/analytics.db3` in the SFTPPlus installation's `configuration` folder.
+The database file is automatically kept between upgrades.
+It uses the SQLite format and can be backed up or used by third-party tools for custom analytics.
+
+Keeping it with the configuration means a backup of that folder includes both settings and their database.
+
+..  note::
+
+    Database changes are forward-only.
+    To return to an older SFTPPlus version, restore a backup of the configuration folder made before the upgrade.
+
+Data resolution and retention
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Metrics have 30-second resolution for the most recent 14 days, hourly resolution for the following 100 days, and daily resolution thereafter.
+The daily retention period defaults to 2 years and is configurable from 1 to 10 years.
+
+Two years of retained history allow the 1-year graph to compare against a complete preceding year once enough metrics have been recorded.
+The 2-year graph needs at least 4 years of retained history for a complete comparison.
+When the previous interval is only partly retained, the dashboard still calculates its percentage from the available data; the result can overstate growth.
+
+Older activity is stored as hourly or daily summaries.
+A comparison ending partway through an hour or day cannot split its summary at that exact time, so the percentage for older periods may be approximate.
+For example, a comparison ending at 14:30 includes the whole 14:00 to 15:00 hourly summary if that summary falls on the comparison boundary.
+Hourly summaries start on UTC hour boundaries.
+In time zones with a half-hour or quarter-hour offset, activity near local midnight can appear on an adjacent day after it becomes daily history.
+The rollup does not make special adjustments for daylight saving changes, so older graphs and comparisons can have small boundary differences.
 
 
-.. _configuration-analytics-account-warnings:
-
-Account and password expiration warnings
-----------------------------------------
-
-The `analytics` resource checks enabled accounts for upcoming account and password expiration when SFTPPlus starts and once per day, at midnight.
-Warnings appear in the Web Manager and generate event `20068`.
-
-The `account_expiration_warning` and `password_expiration_warning` options specify how many days before expiration to generate warnings.
-Set either option to `0` to disable its warnings.
-Accounts and passwords without an expiration date, or that have already expired, do not generate expiration warnings.
-
-Administrators can view these warnings when their roles grant read access to the `analytics` resource.
-The access rules described in :ref:`configuration-analytics-certificate-warnings` also apply to account and password warnings.
-
-
-enabled
--------
+analytics_database_path
+-----------------------
 
 :Optional: Yes
-:Default value: Yes
-:Values: * Yes
-         * No
-:From version: 4.0.0
+:Default value: `configuration/analytics.db3`
+:Values: * Path to a file on the local filesystem.
+:From version: 6.3.0
 :Description:
-    Set to `Yes` to have the resource monitor enabled.
+    The SQLite database file used to store login and transfer activity,
+    including records used to prevent duplicate transfers, and sampled metrics.
+    Relative paths are resolved from the SFTPPlus installation directory.
+    The parent directory must exist and be writable by the SFTPPlus service account.
+    SFTPPlus creates the database file if it does not exist.
 
-    Set it to `No` to have the resource stopped.
+    To retain existing activity records when moving the database,
+    stop SFTPPlus, move the file, update this option, and start SFTPPlus again.
 
-    You can still manually start and stop the resource from the
-    Web Manager.
+
+enable_metrics_analytics
+------------------------
+
+:Default value: `yes`
+:Optional: Yes
+:Values: * `yes`
+         * `no`
+:From version: 6.3.0
+:Description:
+    Whether to record local metrics history for dashboard graphs.
+    Set to `no` to stop local metrics sampling while retaining login and
+    transfer activity records in the analytics database.
+    This setting does not affect Prometheus metrics. They remain available
+    whether local metrics analytics is enabled or disabled.
+
+
+metrics_retention_years
+-----------------------
+
+:Default value: `2`
+:Optional: Yes
+:Values: * Integer from 1 to 10 years
+:From version: 6.3.0
+:Description:
+    Number of years to keep aggregated daily metrics.
+    Values below 1 are treated as 1 year; values above 10 are treated as 10 years.
 
 
 monitor_interval

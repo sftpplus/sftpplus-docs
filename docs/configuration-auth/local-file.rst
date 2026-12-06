@@ -4,7 +4,6 @@ External local file
 A `local-file` authentication method allows defining accounts and groups in
 a separate configuration file.
 
-..  contents:: :local:
 
 
 Introduction

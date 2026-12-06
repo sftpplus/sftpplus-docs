@@ -1,7 +1,6 @@
 Command-line client-shell
 =========================
 
-..  contents:: :local:
 
 
 Introduction
@@ -104,6 +103,11 @@ Loading a configuration file
 ----------------------------
 
 You can load the configuration for a location via the SFTPPlus main configuration file.
+
+AS2 connections require an existing AS2 location loaded from an INI configuration file using `--config` and its location UUID.
+Configure the local and partner profiles in that file before using the shell.
+The shell uses those profiles for AS2 identities, connection settings, and certificates;
+it does not create profiles or override their settings with command-line connection options.
 
 To load from the configuration file, you will need to provide the path to the configuration file and the UUID of the location::
 

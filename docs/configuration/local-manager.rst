@@ -1,7 +1,6 @@
 Web Manager console
 ===================
 
-..  contents:: :local:
 
 
 Introduction

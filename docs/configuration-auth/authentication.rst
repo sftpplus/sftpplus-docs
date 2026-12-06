@@ -1,7 +1,6 @@
 Accounts authentication
 #######################
 
-..  contents:: :local:
 
 
 Introduction
@@ -299,6 +298,13 @@ The same configuration option is also available for group.
 It will disable the accounts which are configured with the group as the primary group.
 
 When an account is auto-disabled the event with ID 20195 is emitted to help audit the configuration change.
+
+..  note::
+
+    Inactivity checks use successful login records already saved in the analytics database.
+    Login recording is asynchronous, including for local logins.
+    If a login occurs at the same time as an inactivity check, the account may remain enabled or be disabled,
+    depending on whether the login is recorded before the check reads the database.
 
 When the account was never successfully authenticated, the account creation date is considered as the last activity for that account.
 

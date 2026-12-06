@@ -1,7 +1,6 @@
 PGP (OpenPGP) encrypt or decrypt
 ================================
 
-..  contents:: :local:
 
 
 Introduction

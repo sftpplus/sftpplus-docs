@@ -1,7 +1,6 @@
 Events, event handlers and the audit trail
 ##########################################
 
-..  contents:: :local:
 
 
 Introduction

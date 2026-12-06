@@ -1,7 +1,6 @@
 Let's Encrypt client / CertBot
 ==============================
 
-..  contents:: :local:
 
 
 Introduction

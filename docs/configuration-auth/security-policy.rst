@@ -1,7 +1,6 @@
 Security Policies
 =================
 
-..  contents:: :local:
 
 
 Introduction

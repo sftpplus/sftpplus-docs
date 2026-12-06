@@ -16,7 +16,6 @@ Get in touch if you need to receive events for directory operations.
 
 It can be used to trigger email notifications between members of the team or trigger any other file management operation.
 
-..  contents:: :local:
 
 .. include:: /configuration-events/events-commons.include.rst
 

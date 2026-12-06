@@ -24,7 +24,6 @@ As mentioned in the Guide, organizations are reminded that any particular
 Protective Monitoring product or service is subject to some form of *independent
 assurance* plus extensive acceptance testing by the business.
 
-..  contents:: :local:
 
 
 PMC1 Accurate Time in Logs

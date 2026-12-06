@@ -38,6 +38,12 @@ which describes the configuration options for all the available transfer protoco
 
         Configure source polling, file stability, and batch transfers.
 
+    .. grid-item-card:: :octicon:`book` Fault-tolerant transfers
+        :link-type: doc
+        :link: ./fault-tolerant
+
+        Configure file transfer retries and temporary destination names.
+
     .. grid-item-card:: :octicon:`book` Destination path conversion
         :link-type: doc
         :link: ./path-conversion
@@ -93,6 +99,7 @@ which describes the configuration options for all the available transfer protoco
     transfers
     operation
     source-monitoring
+    fault-tolerant
     content-conversion
     path-conversion
     external-commands

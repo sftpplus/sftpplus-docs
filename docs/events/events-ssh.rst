@@ -60,7 +60,7 @@ SFTP / SCP / SSH events
 ^^^^^
 
 :Message: SSH protocol failure at userauth service for "%(username)s". %(details)s
-:Groups: authentication, session, failure, failure-high, ssh
+:Groups: authentication, authentication-failure, session, failure, failure-high, ssh
 :Log level: `error`
 :From version: 3.1.0
 :Description: None
@@ -116,7 +116,7 @@ SFTP / SCP / SSH events
 ^^^^^
 
 :Message: %(service_name)s access started at "%(real_path)s" as "%(virtual_path)s". Client "%(client_version)s" using %(host_key)s %(key_exchange)s %(in_hmac)s %(in_cipher)s compression:%(in_compression)s.
-:Groups: authentication, authenticated, success, ssh
+:Groups: authentication, authentication-success, authenticated, success, ssh
 :Log level: `info`
 :From version: 1.6.0
 :Description: None
@@ -216,7 +216,7 @@ SFTP / SCP / SSH events
 30015
 ^^^^^
 
-:Message: SSH connection closed from "%(client_version)s". Protected using host-key:%(host_key)s key-exchange:%(key_exchange)s in-hmac:%(in_hmac)s in-cipher:%(in_cipher)s out-hmac:%(out_hmac)s out-cipher:%(out_cipher)s in-compression:%(in_compression)s out-compression:%(out_compression)s
+:Message: SSH connection closed from "%(client_version)s". Protected using host-key:%(host_key)s key-exchange:%(key_exchange)s in-hmac:%(in_hmac)s in-cipher:%(in_cipher)s out-hmac:%(out_hmac)s out-cipher:%(out_cipher)s in-compression:%(in_compression)s out-compression:%(out_compression)s. %(reason)s
 :Groups: authenticated, informational, ssh
 :Log level: `trace`
 :From version: 1.6.0
@@ -247,6 +247,9 @@ SFTP / SCP / SSH events
 
 
   :out_hmac: Hash-based message authentication code for sent data.
+
+
+  :reason: Additional reason for closing the connection.
 
 
 
@@ -300,7 +303,7 @@ SFTP / SCP / SSH events
 ^^^^^
 
 :Message: Internal error. Failure in the SSH userauth service for "%(username)s". %(details)s
-:Groups: authentication, session, failure, failure-critical, ssh
+:Groups: authentication, authentication-failure, session, failure, failure-critical, ssh
 :Log level: `critical`
 :From version: 1.8.1
 :Description: None
@@ -794,7 +797,7 @@ SFTP / SCP / SSH events
 ^^^^^
 
 :Message: Could not read SSH key received from client. %(details)s
-:Groups: authentication, session, failure, ssh
+:Groups: authentication, authentication-failure, session, failure, ssh
 :Log level: `warn`
 :From version: 2.10.0
 :Description: None
@@ -1090,7 +1093,7 @@ SFTP / SCP / SSH events
 30071
 ^^^^^
 
-:Message: Invalid remote SSH server identity for location %(name)s. Configured "%(expected_fingerprint)s", remote sent "%(actual_fingerprint)s". 
+:Message: Invalid remote SSH server identity for location %(name)s. Configured "%(expected_fingerprint)s", remote sent "%(actual_fingerprint)s". Server "%(server_version)s" using %(host_key)s %(key_exchange)s %(in_hmac)s %(in_cipher)s compression:%(in_compression)s. Server key SHA256 fingerprint "%(server_fingerprint)s".
 :Groups: session, failure, failure-critical, failure-specific, ssh, client-side
 :Log level: `critical`
 :From version: 2.9.0
@@ -1102,7 +1105,37 @@ SFTP / SCP / SSH events
   :expected_fingerprint: Configured fingerprint.
 
 
+  :host_key: Host key algorithm used to identify the server.
+
+
+  :in_cipher: Cipher used for received data.
+
+
+  :in_compression: Compression used for received data.
+
+
+  :in_hmac: Hash-based message authentication code for received data.
+
+
+  :key_exchange: Key exchange algorithm used by the connection.
+
+
   :name: Name of the location associated with this event
+
+
+  :out_cipher: Cipher used for sent data.
+
+
+  :out_compression: Compression used for sent data.
+
+
+  :out_hmac: Hash-based message authentication code for sent data.
+
+
+  :server_fingerprint: Base64-encoded SHA256 fingerprint of the presented server host key. Empty if no valid host key has been received.
+
+
+  :server_version: SSH version advertised by the remote server.
 
 
 
@@ -1126,16 +1159,19 @@ SFTP / SCP / SSH events
 30073
 ^^^^^
 
-:Message: Connection to SSH server "%(server_version)s" was lost for location %(name)s. Protected using host-key:%(host_key)s key-exchange:%(key_exchange)s in-hmac:%(in_hmac)s in-cipher:%(in_cipher)s out-hmac:%(out_hmac)s out-cipher:%(out_cipher)s
+:Message: Connection to SSH server "%(server_version)s" was lost for location %(name)s. Protected using host-key:%(host_key)s key-exchange:%(key_exchange)s in-hmac:%(in_hmac)s in-cipher:%(in_cipher)s out-hmac:%(out_hmac)s out-cipher:%(out_cipher)s. Server key SHA256 fingerprint "%(server_fingerprint)s".
 :Groups: session, informational, ssh, client-side
 :Log level: `trace`
 :From version: 3.0.0
 :Description: None
 :Data:
-  :host_key: Host key algorithm in used to identify the server-side.
+  :host_key: Host key algorithm used to identify the server.
 
 
   :in_cipher: Cipher used for received data.
+
+
+  :in_compression: Compression used for received data.
 
 
   :in_hmac: Hash-based message authentication code for received data.
@@ -1150,10 +1186,16 @@ SFTP / SCP / SSH events
   :out_cipher: Cipher used for sent data.
 
 
+  :out_compression: Compression used for sent data.
+
+
   :out_hmac: Hash-based message authentication code for sent data.
 
 
-  :server_version: The SSH product detected on the server.
+  :server_fingerprint: Base64-encoded SHA256 fingerprint of the presented server host key. Empty if no valid host key has been received.
+
+
+  :server_version: SSH version advertised by the remote server.
 
 
 
@@ -1177,16 +1219,46 @@ SFTP / SCP / SSH events
 30076
 ^^^^^
 
-:Message: SFTP session started for "%(name)s" using "%(credentials_type)s".
-:Groups: authenticated, success, ssh, client-side
+:Message: SFTP session started for "%(name)s" using "%(credentials_type)s". Server "%(server_version)s" using %(host_key)s %(key_exchange)s %(in_hmac)s %(in_cipher)s compression:%(in_compression)s. Server key SHA256 fingerprint "%(server_fingerprint)s".
+:Groups: authenticated, success, authentication-success, ssh, client-side
 :Log level: `info`
 :From version: 3.0.0
 :Description: None
 :Data:
-  :credentials_type: The type of authenticated used. (Since 4.27.0)
+  :credentials_type: The type of authentication used. (Since 4.27.0)
+
+
+  :host_key: Host key algorithm used to identify the server.
+
+
+  :in_cipher: Cipher used for received data.
+
+
+  :in_compression: Compression used for received data.
+
+
+  :in_hmac: Hash-based message authentication code for received data.
+
+
+  :key_exchange: Key exchange algorithm used by the connection.
 
 
   :name: Name of the location associated with this event
+
+
+  :out_cipher: Cipher used for sent data.
+
+
+  :out_compression: Compression used for sent data.
+
+
+  :out_hmac: Hash-based message authentication code for sent data.
+
+
+  :server_fingerprint: Base64-encoded SHA256 fingerprint of the presented server host key. Empty if no valid host key has been received.
+
+
+  :server_version: SSH version advertised by the remote server.
 
 
 
@@ -1211,7 +1283,7 @@ SFTP / SCP / SSH events
 ^^^^^
 
 :Message: Failure while authenticating the SFTP client for "%(name)s" using methods: %(methods)s. %(details)s
-:Groups: operational, session, ssh, failure, failure-high, client-side
+:Groups: operational, session, ssh, failure, authentication-failure, failure-high, client-side
 :Log level: `error`
 :From version: 3.0.0
 :Description: None
@@ -1243,11 +1315,45 @@ SFTP / SCP / SSH events
 30080
 ^^^^^
 
-:Message: SSH rekey successfully completed.
+:Message: SSH rekey successfully completed. Server "%(server_version)s" using %(host_key)s %(key_exchange)s %(in_hmac)s %(in_cipher)s compression:%(in_compression)s. Server key SHA256 fingerprint "%(server_fingerprint)s".
 :Groups: session, success, ssh, client-side
 :Log level: `info`
 :From version: 3.31.0
 :Description: None
+:Data:
+  :host_key: Host key algorithm used to identify the server.
+
+
+  :in_cipher: Cipher used for received data.
+
+
+  :in_compression: Compression used for received data.
+
+
+  :in_hmac: Hash-based message authentication code for received data.
+
+
+  :key_exchange: Key exchange algorithm used by the connection.
+
+
+  :name: Name of the location associated with this event.
+
+
+  :out_cipher: Cipher used for sent data.
+
+
+  :out_compression: Compression used for sent data.
+
+
+  :out_hmac: Hash-based message authentication code for sent data.
+
+
+  :server_fingerprint: Base64-encoded SHA256 fingerprint of the presented server host key. Empty if no valid host key has been received.
+
+
+  :server_version: SSH version advertised by the remote server.
+
+
 
 
 

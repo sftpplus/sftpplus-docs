@@ -1,7 +1,6 @@
 Exchange Online Mailbox
 =======================
 
-..  contents:: :local:
 
 
 Introduction

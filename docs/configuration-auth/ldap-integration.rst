@@ -1,7 +1,6 @@
 LDAP integration
 ================
 
-..  contents:: :local:
 
 
 Introduction

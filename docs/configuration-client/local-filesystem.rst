@@ -10,6 +10,5 @@ file system.
     There is a single default local filesystem which is
     available inside the GUI and which can not be removed.
 
-..  contents:: :local:
 
 .. include:: /configuration-client/locations-commons.include.rst

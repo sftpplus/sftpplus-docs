@@ -1,7 +1,6 @@
 Frequent Questions and Answers
 ==============================
 
-..  contents:: :local:
 
 
 Users and group configuration

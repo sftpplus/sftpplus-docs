@@ -1,7 +1,6 @@
 Groups
 ======
 
-..  contents:: :local:
 
 
 Introduction
@@ -10,15 +9,12 @@ Introduction
 Group configuration options are modified in a similar way to any account
 configuration option.
 
-Group configurations are not forced upon accounts belonging to the group.
-Group configurations are optional, they are used to specify the actual
-values for account configuration options set as `Inherit`.
+Most group options supply values for account options set to `Inherit`.
+Accounts can override those options by defining their own values.
 
-The only exception of forced configuration is the `enabled` option.
-When a group is disabled, all accounts will be disabled.
-
-Accounts can overwrite group configuration at any time by defining a value
-other than `Inherit`.
+The `enabled` option and group-only options apply to accounts directly.
+When a group is disabled, all accounts in it are disabled.
+Group-only options such as `enforce_temporary_uploads` use the account's primary group.
 
 There are few differences in changing groups configuration, and they are
 described on this page.
@@ -32,7 +28,7 @@ The configuration file must define the following group:
 
 Besides acting like any other group and allowing association with any account,
 the `DEFAULT_GROUP` is also automatically associated to all
-application or operating system accounts for which a group was not
+application, operating system, or delegated accounts for which a group was not
 explicitly configured.
 
 The default group cannot be renamed and it has the special UUID and
@@ -56,7 +52,13 @@ Adding a new group via Web Manager
 
 A new group can be added or changed via Web Manager below.
 
-..  image:: /static/gallery/gallery-add-group.png
+..  figure:: /static/gallery/gallery-add-group-light.png
+    :figclass: light-only
+    :alt: Configuring the Sales Team group in Web Manager, light theme.
+
+..  figure:: /static/gallery/gallery-add-group-dark.png
+    :figclass: dark-only
+    :alt: Configuring the Sales Team group in Web Manager, dark theme.
 
 
 Adding a new group via text configuration
@@ -97,10 +99,12 @@ Mapping SFTPPlus groups to external groups
 ------------------------------------------
 
 SFTPPlus groups can be mapped to external identity groups from LDAP,
-Active Directory, Entra ID, Google Identity, or Okta.
+Active Directory, Entra ID, or Okta.
 
 This mapping is configured using each group's
 `external_groups_association` option.
+
+For Google Identity, see :ref:`google-identity-access`.
 
 For LDAP and Active Directory authentication,
 SFTPPlus compares configured values against LDAP `memberOf` and
@@ -117,13 +121,14 @@ when available, cloud group unique IDs.
 For cloud authentication methods,
 SFTPPlus can also map groups implicitly when the SFTPPlus group name is the
 same as the cloud group name.
+This implicit name matching is case-sensitive.
 When `external_groups_association` defines a match,
 that explicit association takes priority and implicit name mapping is ignored
 for that cloud group.
 This implicit mapping is not available for LDAP or Active Directory.
 
 Each configured value can map to only one SFTPPlus group.
-Values are matched case-insensitive.
+Explicit values in `external_groups_association` are matched case-insensitively.
 
 ..  warning::
     When users are authenticated from multiple identity sources,
@@ -132,7 +137,7 @@ Values are matched case-insensitive.
     IDs reduce ambiguity when names overlap across providers.
 
 ..  warning::
-    Mapping values are matched case-insensitive.
+    Explicit mapping values are matched case-insensitively.
     Make sure your LDAP or Active Directory setup does not rely on
     case-sensitive values that differ only by letter case.
 
@@ -275,9 +280,10 @@ external_groups_association
          * Cloud group name value.
          * Cloud group unique ID value.
 :Description:
-    This defined the names or IDs of external groups that are associated with this SFTPPlus group.
+    Defines the names or IDs of external groups that are associated with this SFTPPlus group.
 
-    The values are case-insensitive.
+    These explicit associations are case-insensitive.
+    Implicit matching between SFTPPlus group names and cloud group names is case-sensitive.
     Check the dedicated section above for more details.
 
     Before version 5.25.0 this was named `ldap_association`.
@@ -369,6 +375,23 @@ file_write_size
     Maximum size in bytes allow when writing / uploading data for a single file.
 
     Set to `0`, to disable any limit.
+
+
+enforce_temporary_uploads
+-------------------------
+
+:Default value: `No`
+:Optional: Yes
+:From version: 6.3.0
+:Values: * `Yes`
+         * `No`
+:Description:
+    Store each incoming file under a temporary name until the upload is complete,
+    then rename it to its final name.
+    The option applies to all accounts whose primary group is this group and cannot be overridden per account.
+
+    Clients do not see temporary names or temporary files through their file transfer session.
+    For the upload workflow and restrictions, see :ref:`temporary-upload-names`.
 
 
 required_credentials
@@ -490,25 +513,6 @@ allow_certificate_authentication
     the account name.
 
     If SSL certificate-based authentication is not enabled, accounts belonging to this group will have to use other means of authentication.
-
-
-as2_require_http_authentication
--------------------------------
-
-:Default value: Yes
-:Optional: Yes
-:From version: 4.9.0
-:Values: * Yes
-         * No
-:Description:
-    This defines whether the AS2 partner is required to perform
-    HTTP authentication together with the incoming AS2 message request.
-
-    Set it to `No` to allow receiving AS2 from non-authenticated HTTP
-    connections.
-    SFTPPlus will still validate the signature and encryption of the received AS2 message.
-
-    For increased security, we recommend setting this to `Yes`.
 
 
 allow_own_password_change
@@ -663,8 +667,11 @@ amend_write_name
     This configuration allows the option to transparently amend the file name
     used during a file upload request.
 
-    Set it to `uuid-prefix` to have an UUID version 4
+    Set it to `uuid-prefix` to have a UUID version 4
     prefixed to the file name.
+    When `enforce_temporary_uploads` is `No`, the UUID-prefixed file is written directly during the transfer.
+    When `enforce_temporary_uploads` is `Yes`, the upload uses a temporary file until it finishes.
+    See :ref:`temporary-upload-names` for that workflow and its restrictions.
 
     Leave it empty to not amend the file names for the upload requests.
 

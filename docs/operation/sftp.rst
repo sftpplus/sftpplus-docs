@@ -1,7 +1,6 @@
 SFTP / SCP Usage
 ================
 
-..  contents:: :local:
 
 
 Introduction
@@ -76,8 +75,9 @@ The OpenSSH public key is defined in the following format::
 
     KEY-TYPE KEY-CONTENT [KEY-COMMENT]
 
-* ``KEY-TYPE`` can be `ssh-dsa` or `ssh-rsa`
-* ``KEY-COMMENT`` is an optional text and needs to be placed on the same line.
+* `KEY-TYPE` identifies the algorithm, such as `ssh-rsa`, `ssh-dss`,
+  `ssh-ed25519`, or `ecdsa-sha2-nistp256`.
+* `KEY-COMMENT` is an optional text and needs to be placed on the same line.
 
 Example::
 
@@ -125,68 +125,35 @@ public part to the server.
 This way, the private part never leaves the machine on which it is used,
 greatly reducing the risk of revealing the key.
 
-Putty Key format (.PPK) and
-`RFC 4716 format <https://tools.ietf.org/html/rfc4716>`_ are not directly
-supported, but you can use the SSH key conversion tools provided by the
-Web Manager to convert those keys into OpenSSH public key format.
+PuTTY Key format (.PPK) is not directly supported.
+Use the SSH key conversion tools in the Web Manager to convert it to OpenSSH public key format.
 
 Further details on :doc:`configuring SSH key-based authentication on the server
 </configuration-server/ssh-service>` is available.
 
 
-User password change
---------------------
+Managing account keys in the Web Manager
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-You can configure an account to allow updating its own password.
-When enabled, the user can change its password over the SSH protocol
-using the `passwd` command.
+The list of SSH public keys allowed for an account can be defined on its Web Manager account configuration page.
 
-To change its password, a user must provide the current password.
+Add one public key at a time in OpenSSH, PEM, or RFC 4716 format.
+The editor supports RSA, DSA, ECDSA, and Ed25519 keys.
+PEM and RFC 4716 keys are converted to OpenSSH format.
 
-When changing the password, both current and new passwords are provided in
-text format.
+See :doc:`the SSH key guide </guides/ssh-keys>` for more conversion options.
 
-The SCP and SFTP protocols do not provide a standard method for changing
-a password.
-The password is changed using the `exec` request of the SSH protocol.
+..  figure:: /static/operation/account-ssh-keys-light.png
+    :alt: Allowed SSH Keys editor with an expanded public key, light theme
+    :figclass: light-only
 
-Once the process to change the password is finalized, the SSH connection is
-closed.
+    Account SSH keys with fingerprints, comments, and an expanded public key.
 
-The password can be changes using any SSH client by invoking the command
-without requesting pseudo-terminal allocation (tty allocation).
+..  figure:: /static/operation/account-ssh-keys-dark.png
+    :alt: Allowed SSH Keys editor with an expanded public key, dark theme
+    :figclass: dark-only
 
-Here is an example of changing the current password
-`correcthorsebatterystaple` to new password `Ltime@go-inag~faaa!`,
-for user ``johnd`` using the OpenSSH command from Linux::
-
-    $ ssh johnd@sftp.example.com passwd
-    Current password: correcthorsebatterystaple
-    New password: Ltime@go-inag~faaa!
-    Confirm new password: Ltime@go-inag~faaa!
-    Password successfully updated.
-    $ echo $?
-    0
-
-If the password was successfully updated, the SSH client process will be
-terminated with exit code 0 (zero).
-If the password fails to be updated, the SSH client process exits with a
-non-zero exit code.
-
-On Windows, you can change the password using PuTTY's plink command.
-Below is an example in which changing the password fails and the process
-ends with exit code `1`::
-
-    > plink -t user@localhost passwd
-    Current password: some-password
-    New password: new-password
-    Confirm new password: new-password
-    Failed to update password.
-    > echo %ERRORLEVEL%
-    1
-
-..  note::
-    The password cannot contain leading or trailing space or tab characters.
+    Account SSH keys with fingerprints, comments, and an expanded public key.
 
 
 .. _operation-sftp-transfer-performance:

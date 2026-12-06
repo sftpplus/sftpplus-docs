@@ -5,7 +5,6 @@ An `sftp location` provides access to an SFTP (version 3) server over SSH
 (version 2).
 This does not include access over SCP.
 
-..  contents:: :local:
 
 
 Introduction
@@ -107,6 +106,26 @@ password
     This option specifies the password used to connect to the remote SSH server.
     It is provided in plain text.
     To disable password authentication, set this to an empty string.
+
+
+debug
+-----
+
+:Default value: `No`
+:Optional: Yes
+:Values: * `Yes`
+         * `No`
+:From version: 6.3.0
+:Description:
+    When enabled, the location emits events with ID `20000`
+    containing low-level SSH and SFTP protocol debug messages.
+    Use these events to diagnose connection and file transfer problems.
+
+    ..  warning::
+        Debug events can contain passwords, authentication responses,
+        file contents, and other confidential protocol details.
+        Sensitive information is not masked.
+        Restrict access to debug logs and disable debugging after troubleshooting.
 
 
 ssh_client_key

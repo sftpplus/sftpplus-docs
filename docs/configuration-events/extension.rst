@@ -7,7 +7,6 @@ The extension code will be placed inside the `extension` folder located in the S
 
 This event handler is targeted toward application developers.
 
-..  contents:: :local:
 
 
 Sample extensions

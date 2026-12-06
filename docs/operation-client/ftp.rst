@@ -1,7 +1,6 @@
 FTPS client operations
 ======================
 
-..  contents:: :local:
 
 
 Introduction

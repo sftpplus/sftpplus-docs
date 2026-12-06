@@ -1,7 +1,6 @@
 Embedded database
 =================
 
-..  contents:: :local:
 
 
 Introduction
@@ -10,14 +9,55 @@ Introduction
 To configure an event handler which persists events using the embedded
 SQLite database, use the type `database`.
 
-Multiple embedded databases can be configured for storing different type of
+Multiple embedded databases can be configured for storing different types of
 events.
 
 When using the database event handler, SFTPPlus will store / update
 the newly generated events in an embedded SQLite3 database file.
 
-The default configuration, will store the logs for the last 7 days.
+The default configuration stores the logs for the last 7 days.
 You can configure the number of days to meet your log retention policy.
+
+
+Storage maintenance
+-------------------
+
+The Web Manager reports the database file size and the space occupied by unused pages
+for each database event handler.
+These values are cached and refreshed at startup, after each scheduled cleanup,
+and after a manual vacuum operation.
+The scheduled refresh runs every four hours, including when `auto_delete` is `0`.
+The size is shown as unknown until the first measurement completes.
+Later measurements and manual reclamation retain the previous values until a new measurement succeeds.
+It does not track database growth between refreshes.
+
+Removing old events makes their storage available for new events,
+but does not normally reduce the database file size.
+The reported reclaimable space estimates the storage that a vacuum can release.
+Compacting partially filled pages can release additional space.
+
+Use the Web Manager's `Reclaim space` action or the :doc:`administration API </developer/admin-api>`
+to reclaim unused space while the database event handler is running.
+The operation requires update permission for `operation/event-handlers/{UUID}`.
+It preserves retained events and refreshes the cached storage values on completion.
+Database startup and maintenance reject paths containing symbolic links.
+
+..  note::
+    Routine space reclamation is not recommended.
+    SQLite reuses unused space for new events, avoiding repeated file growth
+    and helping to limit filesystem fragmentation.
+    If the volume of retained events stays the same, the database will need this space again.
+
+    Consider reclaiming space after a lasting reduction in the volume of retained events,
+    such as setting `auto_delete` to a shorter, nonzero retention period
+    or narrowing the general filters to store fewer events.
+    Reclaim space when you expect the database to remain smaller than its current size.
+
+..  warning::
+    Vacuum rewrites the database and can require free disk space of up to twice
+    the current database file size, in addition to the existing file.
+    Event writes wait while vacuum runs.
+    Schedule space reclamation during a maintenance window when there is no traffic.
 
 
 SQLite low-level details
@@ -27,25 +67,18 @@ The default database is stored in a file named `log/server.db3`.
 You can configure this name or configure SFTPPlus to store different log types in separate database files.
 
 Inside the SQLite file,
-the name of the database used to store the logs is `chevah_log_entries`.
+the name of the table used to store the logs is `chevah_log_entries`.
 In SQLite, to check all the fields from the table, you can use::
 
     | sqlite> SELECT * FROM sqlite_master WHERE type='table' and
       name='chevah_log_entries';
 
-To prevent excessive filesystem fragmentation, the size of the SQLite file will never decrease.
-When rows are removed they are marked as removed and will be overwritten with new rows.
-If you need to claim the free space, you can use the `VACUUM` command.
-
-..  note::
-    The SQLite `VACUUM` command cleans the main database by copying its contents to a temporary database file and reloading the original database file from the copy.
-    During the execution of this command, the database disk usage might double.
-
-To reclaim the disk space, use the `VACUUM` command::
+When maintaining the database with an external SQLite client,
+use the `VACUUM` command to reclaim disk space::
 
     sqlite> VACUUM ;
 
-You can use the SFTPPlus SQLite file with your own tools and script to implement custom reporting or task.
+You can use the SFTPPlus SQLite file with your own tools and scripts to implement custom reports or tasks.
 
 .. include:: /configuration-events/events-commons.include.rst
 
@@ -58,7 +91,7 @@ path
 :Values: * Path on the local filesystem.
 :From version: 4.0.0
 :Description:
-    UUID of the database to which the logs are sent.
+    Path of the SQLite database file in which events are stored.
 
 
 auto_delete

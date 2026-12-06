@@ -8,7 +8,6 @@
 Generating and converting SSH keys
 ##################################
 
-..  contents:: :local:
 
 
 SSH and SFTPPlus

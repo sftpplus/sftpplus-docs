@@ -1,7 +1,6 @@
 HTTP File Transfer Service API
 ==============================
 
-..  contents:: :local:
 
 
 API Standards and Styles
@@ -18,6 +17,7 @@ The following variants of HTTP APIs are available:
 * OpenAPI RESTful with JSON representation (not JSON-RPC).
 * WebDAV, DAV Compliance Class 1, which is well-standardized.
 * GET and POST with HTML integration, for managing files via any web browser.
+* Raw POST file uploads through an optional dedicated URL prefix.
 
 The OpenAPI 3.1 file is available at the following URL `/__chsps__/openapi.yaml`.
 You can test the SFTPPlus OpenAPI using the following URL `/__chsps__/openapi.html`.
@@ -34,9 +34,9 @@ Any URL without a trailing forward slash is considered a file URL.
     Avoid using names that contain '# ? &' characters for files and folders.
     They can be handled by HTTP clients as URL query or fragment parts.
 
-All APIs are mapped to the same URL space.
-This means that you can mix APIs by
-making requests for different API types for the same URL.
+The JSON, WebDAV, and HTML APIs are mapped to the same URL space.
+This means that you can mix these APIs by making requests for different API types for the same URL.
+Raw POST uploads use a separate URL prefix configured by the administrator.
 
 Example of request headers::
 
@@ -536,10 +536,105 @@ Example for deleting the file ``/reports/2018-12-10.CSV``::
     > HTTP/1.1 204 No Content
 
 
+.. _http-raw-post-upload:
+
 POST
 ^^^^
 
-The POST request is not supported for a file URL.
+POST requests support raw file uploads at a configured URL prefix and folder operations at ordinary folder URLs.
+
+You can upload a file by sending its content as the body of a POST request to a dedicated URL.
+A separate URL is required because the normal API already uses POST to accept multipart form uploads and folder commands.
+The default upload URL prefix is `/__chsps__/post-upload`.
+An administrator can configure this prefix using the HTTP or HTTPS service's `post_receive_url_path` option.
+For example::
+
+    [services/9ac4-1054-f0e4]
+    name = HTTPS REST API
+    type = https
+
+    post_receive_url_path = /__chsps__/post-upload
+    post_receive_success_text = File received.
+
+An empty `post_receive_url_path` uses the default `/__chsps__/post-upload`.
+The configured path must be absolute and cannot be `/`.
+
+Raw POST uploads are stored directly in the authenticated user's home folder.
+Append only the destination file name to the configured prefix.
+For example, `/__chsps__/post-upload/report.csv` uploads to `/report.csv`.
+URLs containing subfolders are rejected.
+
+Use PUT to upload to a subfolder, such as `/home/reports/report.csv`.
+
+When the URL is the configured prefix with or without a trailing `/`, `post_default_filename` supplies the file name.
+The default template is `post-upload-{uuid}`, which generates a unique file name.
+An empty configuration value also uses this template.
+
+An explicit file name in the URL takes precedence over the default.
+
+The default can be a fixed name or a template, such as `{account.name}-{timestamp.iso_8601_compact}.xml`.
+For raw POST uploads, the resulting name must not contain path separators.
+
+.. _http-post-filename-placeholders:
+
+The following case-insensitive placeholders are available in `post_default_filename` for POST and AS2 uploads:
+
+* `uuid` generates a unique identifier.
+* `account.name`
+* `account.peer.host`
+* `account.peer.port`
+* `account.peer.protocol`
+* `account.uuid`
+
+.. include:: /configuration-events/timestamp.include.rst
+
+Send the file content directly, without multipart encoding.
+The entire request body is saved unchanged regardless of its content type.
+
+The following command uploads a local `report.csv` file using HTTP Basic authentication.
+The command prompts for the account's password.
+
+.. tab-set::
+
+    .. tab-item:: Linux/macOS
+
+        .. code-block:: text
+
+            curl --user JohnD --request POST --header "Content-Type: text/csv" --data-binary @report.csv https://files.example.com/__chsps__/post-upload/report.csv
+
+    .. tab-item:: Windows
+
+        .. code-block:: text
+
+            curl.exe --user JohnD --request POST --header "Content-Type: text/csv" --data-binary @report.csv https://files.example.com/__chsps__/post-upload/report.csv
+
+A successful raw POST upload returns `200 OK`.
+The response body is empty by default, or contains the UTF-8 plain text configured in `post_receive_success_text`.
+The configuration example above returns `File received.`.
+
+
+AS2 upgrades in version 6.3.0
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Existing HTTP and HTTPS service configurations are migrated automatically:
+
+* `as2_default_filename` is renamed to `post_default_filename`, shared by AS2 and raw POST uploads.
+* `as2_no_mdn_success_text` is renamed to `post_receive_success_text`.
+
+If both the old and new option names are present, the new value takes precedence, including an explicitly empty value.
+An empty `post_default_filename` uses `post-upload-{uuid}`.
+AS2 uploads without a supplied file name therefore use this UUID-based name instead of the previous `as2-received-file.TIMESTAMP` fallback.
+
+The migrated success text applies only to raw POST uploads.
+AS2 uploads without a requested MDN return an empty response body, even when `post_receive_success_text` is configured.
+Clients that previously checked the AS2 success text must use the HTTP status instead.
+
+AS2 requests require `Message-ID`, `AS2-From`, and `AS2-To` headers, even when a default file name is configured.
+Use the dedicated raw POST endpoint for uploads without AS2 headers.
+
+
+Folder operations
+~~~~~~~~~~~~~~~~~
 
 You can execute folder operations by sending a POST request with an
 `application/json; charset=utf-8` content type for a folder path.

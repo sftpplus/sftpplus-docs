@@ -1,16 +1,13 @@
 Send files over AS2
 ===================
 
-..  contents:: :local:
-
-
 Introduction
 ------------
 
-This page describes how to configure SFTPPlus to send file to a remote AS2 server.
+This page describes how to configure SFTPPlus to send files to a remote AS2 server.
 
 Check the separate :doc:`reference documentation for AS2</configuration-client/as2>`,
-which describes all the configuration options available for a `as2` location.
+which describes all the configuration options available for an `as2` location.
 
 `AS2` is a file transfer protocol defined on top of the HTTP protocol.
 
@@ -32,17 +29,59 @@ server protocol as documented on
 This section documents setting up a transfer to send files over AS2.
 
 
+Setup workflow
+--------------
+
+1. Exchange AS2 identifiers and public certificates with your partner.
+   Obtain their receiving URL, HTTP credentials if required, and the agreed encryption, signing, and MDN settings.
+   Keep your private key on your own server.
+
+2. Import your signing key and certificate and the partner's public certificates into **Keys & Certs**.
+   Create a local profile and a partner profile under **AS2 profiles**.
+   For HTTPS, configure the partner profile's TLS trust separately from its AS2 message certificates.
+
+3. For files on the local filesystem, configure sending from the partner profile.
+   Create or select its associated AS2 location and transfer,
+   then configure the local identity, source path, message security, MDN options, monitoring intervals, and archiving.
+   These settings belong to the associated location and transfer;
+   their configuration pages provide advanced options such as scheduling and asynchronous MDN delivery.
+   New associated transfers are enabled and can process files already in the source directory
+   as soon as the changes are applied.
+
+4. Save the configuration and test the partner's sending configuration.
+   This validates the saved settings without contacting the partner or sending files.
+   Send a test file through the transfer to verify message processing and receipt validation.
+
+For a source on a remote location or additional sending configurations,
+create an AS2 location and a transfer separately.
+Select the local and partner profiles on the location,
+and use that location as the transfer's destination.
+
+The first matching AS2 location and the first transfer targeting it are associated automatically during the upgrade to version 6.3
+when the partner's `associated_location` and `associated_transfer` options are absent.
+Explicit empty values prevent this automatic association.
+Matching components are considered in configuration section order.
+
+Profiles can be shared by several locations.
+Changes to identity, credentials, certificates, or connection settings require affected locations to restart;
+editing a profile's name or description does not.
+
+When a partner profile uses automatic TLS trust discovery or public-key pinning,
+starting a location can create a persistent vault item and update that profile's TLS trust setting.
+The discovered trust is shared by all locations referencing that partner profile.
+
+
 Location configuration
 ----------------------
 
-In order to setup a successful AS2 transfer,
+In order to set up a successful AS2 transfer,
 you need to define an AS2 location.
 
 For a successful transfer, it's important to configure matching AS2 identifiers with your partners.
 
-The `as2_partner_identifier` should match the value set with your AS2 partner configuration.
+The `as2_identifier` in the partner profile should match the value set with your AS2 partner configuration.
 
-The SFTPPlus own AS2 identifier, is defined using the `as2_own_identifier` option.
+Your own AS2 identifier is defined using `as2_identifier` in the local profile.
 It should match the same value as the one set in your AS2 partner configuration.
 
 For example, when your AS2 ID is `ACME-Inc-AS2` and your partner's AS2 ID
@@ -52,8 +91,21 @@ is `Ajax-Corp-AS2`, the following SFTPPlus configuration options are required::
     type = as2
     name = Ajax-Corp Connection
 
-    as2_own_identifier = ACME-Inc-AS2
-    as2_partner_identifier = Ajax-Corp-AS2
+    as2_local_profile = acme-local
+    as2_remote_profile = ajax-partner
+
+    [profiles/acme-local]
+    type = as2-local
+    name = ACME sender
+    enabled = Yes
+    as2_identifier = ACME-Inc-AS2
+
+    [profiles/ajax-partner]
+    type = as2-partner
+    name = Ajax recipient
+    enabled = Yes
+    as2_identifier = Ajax-Corp-AS2
+    url = https://as2.ajax-corp.com/as2/inbound
 
 
 AS2 certificates
@@ -72,28 +124,28 @@ files sent by SFTPPlus over AS2 are encrypted and signed, only signed,
 only encrypted, or neither signed nor encrypted.
 
 Using the `as2_mdn_receipt` configuration option, you can control whether
-to request a MDN receipt confirmation (signed or unsigned) when sending a file.
+to request an MDN receipt confirmation (signed or unsigned) when sending a file.
 
 You can set encryption and digest algorithms via the
 `as2_encryption_algorithm` and `as2_signature_algorithm` configuration options.
 
-When sent files are to be signed, SFTPPlus signs them using the private key configured in the vault item specified by the `as2_own_private_certificate` option for the location configuration.
+When sent files are to be signed, SFTPPlus signs them using the private key configured in the vault item specified by the `private_certificate` option in the local profile.
 
 When sent files are to be encrypted,
-SFTPPlus encrypts them using the public key from the first partner certificate configured in the vault item specified by the `as2_partner_trusted_certificates` option for the location configuration.
+SFTPPlus encrypts them using the public key from the first partner certificate configured in the vault item specified by the `trusted_certificates` option in the partner profile.
 
 When receiving a signed MDN,
-SFTPPlus validates the signature using any of the partner certificates configured in the vault item specified by the `as2_partner_trusted_certificates` option for the location configuration.
+SFTPPlus validates the signature using any of the partner certificates configured in the vault item specified by the `trusted_certificates` option in the partner profile.
 
 
 MDN Received Content MIC
 ------------------------
 
-When a MDN is received, the SFTPPlus AS2 client will try to validate the received data against the `Received-Content-MIC` value found in the MDN.
+When an MDN is received, the SFTPPlus AS2 client will try to validate the received data against the `Received-Content-MIC` value found in the MDN.
 
-SFTPPlus client will use the digest algorithm defined via `as2_signature_algorithm` to validated the value from `Received-Content-MIC`.
+SFTPPlus client will use the digest algorithm defined via `as2_signature_algorithm` to validate the value from `Received-Content-MIC`.
 
-This means that even when you are sending unsigned payload or requested unsigned MDN,
+This means that even when you send an unsigned payload or request an unsigned MDN,
 you will still need to configure a value for the `as2_signature_algorithm` configuration option.
 
 
@@ -119,10 +171,11 @@ See :doc:`the transfer configuration reference </transfer/transfers>` for archiv
 Asynchronous MDN
 ----------------
 
-Before planning to deploy an AS2 transfer that will use asynchronous MDN,
-we highly encourage to consider using the synchronous MDN delivery options.
+Before deploying an AS2 transfer that uses asynchronous MDN,
+consider using synchronous MDN delivery.
 
-The configuration of synchronous MDN is much simpler and involves SFTPPlus initiating only outgoing connections, without having to setup your firewall to allow incoming connections.
+The configuration of synchronous MDN is much simpler and involves SFTPPlus initiating only outgoing connections,
+without having to set up your firewall to allow incoming connections.
 
 ..  note::
     Asynchronous MDN is not supported when SFTPPlus is deployed behind a load balancer on which more than 1 node is active at the same time.
@@ -137,19 +190,21 @@ To receive the asynchronous MDN message, the AS2 location needs to be configured
 
 At the same time, the AS2 location needs to be configured with the public full URL of the SFTPPlus HTTP/HTTPS server.
 
-Consider the example below in which we have SFTPPlus HTTPS server listening on port 10443 and the AS2 location sending files to the remote partner at `http://as2.ajax-corp.com:4433/as2/inbound`::
+The example below uses the local and partner profiles defined above.
+SFTPPlus listens for asynchronous MDNs on HTTPS port 10443 and sends files to the partner at `https://as2.ajax-corp.com/as2/inbound`::
 
     [services/dd100446-581a-11ef-9afd-ebb75b483ff7]
-    enabled: Yes
-    name: SFTPPlus HTTPS Server
-    type: https
-    port: 10443
-    as2_receive_name: /as2receive
+    enabled = Yes
+    name = SFTPPlus HTTPS Server
+    type = https
+    port = 10443
+    as2_local_profile = acme-local
 
     [locations/898e42e8-5800-11ef-a825-8376b75b88a8]
     name = Ajax-Corp Connection
     type = as2
-    url = http://as2.ajax-corp.com:4433/as2/inbound
+    as2_local_profile = acme-local
+    as2_remote_profile = ajax-partner
 
     as2_mdn_receipt = async-signed
     as2_async_mdn_server_uuid = dd100446-581a-11ef-9afd-ebb75b483ff7

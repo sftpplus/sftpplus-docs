@@ -1,7 +1,6 @@
 Command line administration
 ===========================
 
-..  contents:: :local:
 
 
 Introduction
@@ -320,7 +319,7 @@ To generate a new SSL key and an associated certificate signing request:
              --common-name=fs.domain.tld \
              --key-size=3072 \
              --key-file=KEY_FILENAME.key \
-             --alternative-name="IP:192.168.7.1,DNS:www.fs.domain.tld" \
+             --alternative-name="IP:192.0.2.1,DNS:www.fs.domain.tld" \
              --email="admin@domain.tld" \
              --constraints="CA:FALSE" \
              --key-usage="critical:server-authentication" \
@@ -339,7 +338,7 @@ To generate a new SSL key and an associated certificate signing request:
              --common-name=fs.domain.tld ^
              --key-size=3072 ^
              --key-file=KEY_FILENAME.key ^
-             --alternative-name="IP:192.168.7.1,DNS:www.fs.domain.tld" ^
+             --alternative-name="IP:192.0.2.1,DNS:www.fs.domain.tld" ^
              --email="admin@domain.tld" ^
              --constraints="CA:FALSE" ^
              --key-usage="critical:server-authentication" ^

@@ -8,7 +8,6 @@
 Public Key Infrastructure (PKI)
 ===============================
 
-..  contents:: :local:
 
 
 Introduction

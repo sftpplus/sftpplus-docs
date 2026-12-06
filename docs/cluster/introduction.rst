@@ -1,7 +1,6 @@
 Introduction
 ============
 
-..  contents:: :local:
 
 
 Introduction

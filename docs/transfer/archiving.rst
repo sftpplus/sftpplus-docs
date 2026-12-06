@@ -32,7 +32,6 @@ The archive location must support file deletion when retention is enabled.
 For other transfer settings, see the
 :doc:`transfers configuration reference </transfer/transfers>`.
 
-..  contents:: :local:
 
 
 Archiving on the source location

@@ -1,7 +1,6 @@
 File dispatcher
 ===============
 
-..  contents:: :local:
 
 
 Introduction
@@ -365,14 +364,31 @@ the destination does not exist.
 The `create_destination_folder` configuration option can be used to
 automatically create the destination.
 
-To create the parent for the destination folder,
-set the event handler as the following example.
-To prevent accidental configurations,
-the event handler will still fail if the path to the parent folder does not
-exist::
+Set `create_destination_folder` to `parent` to create the destination folder
+only when its own parent folder already exists::
 
     [event-handlers/f040be6a-e158]
     create_destination_folder = parent
+
+Set it to `all` to create the destination folder and all missing parent folders::
+
+    [event-handlers/f040be6a-e158]
+    create_destination_folder = all
+
+This applies to local paths and Windows UNC paths.
+For example, with `all`, a destination of `\\\\share.server.com\\share-name\\some-path\\other-deep-path`
+creates both `some-path` and `other-deep-path` when they are missing.
+With `parent`, only `other-deep-path` can be created,
+and dispatch fails if `some-path` does not exist.
+The filesystem drive or network share must already exist and be accessible
+to the operating system account running SFTPPlus.
+That account must have permission to create the missing folders.
+
+When `create_destination_folder` is set to `all`,
+destination paths containing symbolic links are rejected,
+including links in existing parent folders.
+Dispatch also fails if the destination filename or temporary filename
+already identifies a directory, even when overwriting is enabled.
 
 
 Copy Action
@@ -795,14 +811,19 @@ create_destination_folder
 :Default value: Empty
 :Optional: Yes
 :Values: * `parent`
+         * `all` (Since 6.3.0)
          * Empty
 :From version: 3.31.0
 :Description:
-    This configuration can be used to instruct SFTPPlus to create the
-    destination folder, in case they do not exist.
+    This configuration instructs SFTPPlus to create missing destination folders.
 
     This is a case-insensitive value.
 
-    Set it to `parent` to create the parent directory of the destination file.
+    Set it to `parent` to create the parent directory of the destination file
+    only when that directory's own parent already exists.
+
+    Set it to `all` to create the parent directory of the destination file
+    and any missing ancestors within an existing filesystem drive or network share.
+    Destination paths containing symbolic links are rejected in this mode.
 
     Leave it empty to not have the destination automatically created and fail when the destination does not exist.

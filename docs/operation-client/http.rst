@@ -1,7 +1,6 @@
 HTTPS client operations
 =======================
 
-..  contents:: :local:
 
 
 Introduction

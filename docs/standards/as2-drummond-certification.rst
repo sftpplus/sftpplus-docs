@@ -9,7 +9,6 @@
 SFTPPlus AS2 Drummond certification
 ###################################
 
-..  contents:: :local:
 
 
 Introduction

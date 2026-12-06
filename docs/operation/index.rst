@@ -44,6 +44,12 @@ If you are looking to implement bespoken functionality, see the
         receive files.
         AS2 is supported over HTTP or HTTPS servers.
 
+    .. grid-item-card:: :octicon:`sliders` Web Client branding
+        :link-type: doc
+        :link: ./web-client-branding
+
+        Configure custom logos and color palettes for the Web Client's light and dark themes.
+
     .. grid-item-card:: :octicon:`shield-lock` Server-side TLS configuration
         :link-type: doc
         :link: ./server-side-tls
@@ -74,6 +80,7 @@ If you are looking to implement bespoken functionality, see the
     ftp
     sftp
     http
+    web-client-branding
     as2-server
     server-side-tls
     lets-encrypt

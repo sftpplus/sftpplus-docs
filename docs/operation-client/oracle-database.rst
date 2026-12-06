@@ -1,7 +1,6 @@
 Oracle Database Transfers
 =========================
 
-..  contents:: :local:
 
 
 Overview

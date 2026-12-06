@@ -1,7 +1,6 @@
 File system access
 ==================
 
-..  contents:: :local:
 
 
 Overview

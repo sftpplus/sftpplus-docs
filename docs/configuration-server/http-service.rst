@@ -4,7 +4,6 @@ HTTP / HTTPS / AS2
 The `http` / `https` service allows the same level of file access as the
 other available file transfer services, such as FTPS or SFTP.
 
-..  contents:: :local:
 
 
 Introduction
@@ -48,7 +47,7 @@ languages
 
     When left empty, the Gen 3 Web Client offers all supported languages.
     It uses the browser's saved language preference when available, or English otherwise.
-    The Gen 1 and Gen 2 Web Clients default to English when this option is empty.
+    The Gen 2 Web Client defaults to English when this option is empty.
 
     When a single language is configured, the Gen 3 Web Client uses that language and hides the language selector, regardless of the browser's saved preference.
 
@@ -56,19 +55,15 @@ languages
 ui_version
 ----------
 
-:Default value: ui-gen-2 (Since 5.0.0)
+:Default value: `ui-gen-2` (Since 5.0.0)
 :Optional: Yes
-:Values: * ui-gen-1
-         * ui-gen-2
-         * ui-gen-3
+:Values: * `ui-gen-2`
+         * `ui-gen-3` (Since 6.3.0)
 :From version: 4.16.0
 :Description:
     This defines the UI variant used for the Web Client.
 
     The latest version is `ui-gen-3`.
-
-    To use the legacy UI found in SFTPPlus version 4.15.0 or older, set this
-    to `ui-gen-1`.
 
 
 allow_password_recovery
@@ -109,12 +104,6 @@ login_footnotes
 :Description:
     This configuration can be used to define a custom footnote with additional information on the login page.
 
-    ..  note::
-        This functionality is not available when using Internet Explorer 11.
-
-    ..  note::
-        This configuration is only available for `ui_version = ui-gen-2` or newer.
-
     It is implemented as a link that reveals the additional information when accessed.
 
     The configuration is defined as the following elements, on separate lines::
@@ -133,6 +122,25 @@ login_footnotes
     Leave this configuration empty to hide the footnote link on the login page.
 
 
+frontdesk_link
+--------------
+
+:Default value: Empty
+:Optional: Yes
+:Values: * Email address
+         * HTTP or HTTPS URL
+         * `mailto:` URL
+:From version: 6.3.0
+:Description:
+    Support contact link shown in account and password expiration warnings
+    and the file listing footer in the Gen 3 Web Client.
+    Enter an email address, such as `support@example.com`, or a link, such as `https://example.com/support`.
+    In Web Manager, this option is labelled **Support contact** in the HTTP service options.
+
+    Leave this option empty to ask users to contact their administrator without displaying a contact link.
+    This option does not affect the Gen 1 or Gen 2 Web Client.
+
+
 theme_path
 ----------
 
@@ -141,21 +149,15 @@ theme_path
 :Values: * Absolute path on the local filesystem.
 :From version: 3.42.0
 :Description:
-    Absolute path to a local directory containing the files required to
-    customize the HTTP transfer service.
+    Absolute path to a local directory containing the Web Client's custom theme files.
+    Provide `main.css`, `logo.svg`, and `favicon.ico`,
+    plus `logo-dark.svg` for the third-generation Web Client's dark theme.
+    The directory replaces the default theme directory.
 
-    The folder needs to contain at least the 'main.css' and `main.js` files.
+    Leave this option empty to use the default appearance.
 
-    Leave it empty when you don't want to customize the appearance of the
-    HTTP file transfer service.
-
-    You can find more information on the usage of a theme path on the
-    :doc:`HTTP/HTTPS operations</operation/http>` page.
-
-    ..  attention::
-        The custom appearance functionality is released as a `feature preview`.
-        We encourage you to try this functionality and send feedback.
-        The HTML and CSS markup might be changed in future releases.
+    See :doc:`Web Client branding </operation/web-client-branding>` for theme files,
+    light and dark color variables, and compatibility details for other appearance customizations.
 
 
 public_error
@@ -234,126 +236,62 @@ public_name
     This configuration is ignored when `public_account_uuid` is not defined.
 
 
-as2_receive_name
-----------------
-
-:Default value: `as2receive`
-:Optional: Yes
-:Values: * Name of the URL fragment for AS2 receive requests.
-         * /path-name
-         * /parent/path-name (Since version 4.26.0)
-:From version: 4.5.0
-:Description:
-    This defines the URL path used to receive AS2 requests.
-
-    For example, when `as2_receive_name = as2receive`,
-    AS2 files will be accepted on the URL `https://www.domain.com/as2receive`.
-
-    It can also be configured using a sub-path.
-    For example, when `as2_receive_name = /as2/receive.in`,
-    AS2 files will be accepted on the URL `https://www.domain.com/as2/receive.in`.
-
-
-as2_receive_path
-----------------
+as2_local_profile
+-----------------
 
 :Default value: Empty
 :Optional: Yes
-:Values: * Path to a directory in the user's home folder.
+:Values: * UUID of an enabled `as2-local` profile
          * Empty
-:From version: 4.5.0
+:From version: 6.3.0
 :Description:
-    This defines the path used to store the files received via AS2 for each
-    user.
-
-    This is a path relative to the home path of each user.
-
-    For example, when `as2_receive_path = /as2/receive`,
-    and an account has `home_folder_path = C:/Users/JohnD`,
-    files received through AS2 are stored in `C:/Users/JohnD/as2/receive`.
-
-    Leave it empty to store the files in the account's root home directory.
+    Selects the local AS2 profile used to decrypt received files and sign MDN responses on this HTTP or HTTPS service.
+    The profile also defines the AS2 receive URL path.
+    Leave it empty when AS2 receiving is not used on this service.
+    Every enabled partner profile can receive files through this service.
+    The service's authentication list, or the server's list when inherited, must include an active application authentication method.
+    Without one, AS2 partners cannot authenticate, including partners configured to allow anonymous receiving.
+    Incoming credentials and file storage are configured on each partner profile.
+    See :doc:`AS2 profiles </configuration-client/as2-profiles>` for profile settings.
 
 
-as2_pending_path
-----------------
+post_default_filename
+---------------------
 
-:Default value: `_as2_pending`
+:Default value: `post-upload-{uuid}`
 :Optional: Yes
-:Values: * Path to a directory in the user's home folder.
+:Values: * Fixed file name or file name template
+:From version: 6.3.0
+:Description:
+    Default file name for raw POST and AS2 uploads without an explicit file name.
+    See :ref:`http-raw-post-upload` for behavior, templates, and migration details.
+
+
+post_receive_url_path
+---------------------
+
+:Default value: `/__chsps__/post-upload`
+:Optional: Yes
+:Values: * Absolute URL path prefix, such as `/__chsps__/post-upload`
          * Empty
-:From version: 4.28.0
+:From version: 6.3.0
 :Description:
-    This defines the path inside each user's home folder,
-    used to temporarily store the files received via AS2 before they are validated.
-
-    This is a path relative to the home path of each user.
-
-    For example, when `as2_pending_path = /as2/pending`,
-    and an account has `home_folder_path = C:/Users/JohnD`,
-    pending files are stored in `C:/Users/JohnD/as2/pending`.
-
-    ..  note::
-        The path configured at `as2_pending_path` should be on the same filesystem as the path configured at `as2_receive_path`.
-        This is because the files are moved from the temporary pending folder to the final folder using an internal filesystem rename operation,
-        and moving across filesystems does not atomically create the destination with the full content.
+    Absolute URL prefix for raw HTTP POST uploads to the account's home folder.
+    Leave it empty to use the default `/__chsps__/post-upload`.
+    See :ref:`http-raw-post-upload` for path requirements, behavior, and examples.
 
 
-as2_default_filename
---------------------
-
-:Default value: Empty
-:Optional: Yes
-:Values: * Fixed name for a file
-         * Template for filename.
-:From version: 4.14.0
-:Description:
-    This defines the file name used to store the received AS2 data when
-    there are no AS2 request headers for the file name.
-
-    When this configuration is empty, and the AS2 request doesn't include a
-    filename, the data is stored using a file named
-    `as2-received-file.TIMESTAMP`.
-
-    This can also be configured as a file name template.
-    For example, with the following configuration the actual file name created
-    to store the received data will look like `john_d-20210902T174910.xml`,
-    where `john_d` is the name of the account uploading the file::
-
-        as2_default_filename = {account.name}-{timestamp.iso_8601_compact}.xml
-
-    Check the :doc:`AS2 server operation</operation/as2-server>` page for more information on the available placeholders.
-
-
-as2_receive_private_certificate
--------------------------------
-
-:Default value: Empty
-:Optional: Yes
-:From version: 5.21.0
-:Values: * UUID of a *private-certificate* vault item
-         * Empty
-:Description:
-    This defines the private key and certificate used to decrypt the files received via AS2 and sign the message disposition notification (MDN) response.
-
-    Leave it empty to use the general private certificate.
-
-
-as2_no_mdn_success_text
------------------------
+post_receive_success_text
+-------------------------
 
 :Default value: Empty
 :Optional: Yes
 :Values: * Any text
-:From version: 4.17.0
+:From version: 6.3.0
 :Description:
-    This defines the response sent by SFTPPlus AS2 server
-    when a message was successfully received but the client has not requested
-    a MDN response.
-
-    Leave it empty to not return any explicit message.
-    SFTPPlus will use the standard HTTP `201 Created` status to let the client
-    know that the file was successfully created on the server.
+    Response text for successful raw HTTP POST uploads.
+    Leave it empty for an empty response body.
+    See :ref:`http-raw-post-upload` for response details.
 
 
 triggers

@@ -11,7 +11,6 @@ see the dedicated
 :doc:`HTTP authentication protocol documentation
 </developer/http-api-authentication>`.
 
-..  contents:: :local:
 
 ..  include:: /configuration-auth/authentication-commons.include.rst
 

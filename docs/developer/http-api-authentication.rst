@@ -1,7 +1,6 @@
 HTTP API User Authentication and Configuration
 ==============================================
 
-..  contents:: :local:
 
 
 Introduction

@@ -1,7 +1,6 @@
 Linux or macOS update
 =====================
 
-..  contents:: :local:
 
 
 Introduction
@@ -49,7 +48,17 @@ Simply point the downloaded `.sh` package to the install path of SFTPPlus (eithe
 
     $ sudo /bin/sh ./sftpplus-os-arch-version.sh /opt/sftpplus
 
-After a few starting checks, the `bin/update.sh` script is used to update your installation using the content of the self-extractable SFTPPlus package, exactly as described above in the assisted update section.
+After a few starting checks, the `bin/update.sh` script updates your installation
+using the content of the self-extractable SFTPPlus package,
+as described in the assisted update section below.
+
+To update to a release candidate such as `6.3.0rc2`,
+pass `--force` after the `--` separator::
+
+    $ sudo /bin/sh ./sftpplus-os-arch-6.3.0rc2.sh -- --force /opt/sftpplus
+
+The `--force` option also allows reinstalling the same version or downgrading.
+It skips the comparison with the installed version.
 
 
 Auto-update script
@@ -104,6 +113,11 @@ Copy the package on the server running SFTPPlus, then call the script with the p
 This example assumes you have copied the SFTPPlus installation package to the `/tmp/` directory::
 
     $ sudo /opt/sftpplus/bin/update.sh /tmp/sftpplus-os-arch-version.tar.gz
+
+To update to a release candidate from a TAR package,
+pass `--force` before the package path.
+If the installed update script rejects the release candidate version,
+use the self-extractable package to update with the latest installer scripts.
 
 The `bin/update.sh` script automatically stops and restarts the system SFTPPlus service as needed.
 

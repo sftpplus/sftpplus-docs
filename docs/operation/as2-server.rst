@@ -1,7 +1,6 @@
 AS2 Server
 ==========
 
-..  contents:: :local:
 
 
 Introduction
@@ -27,8 +26,9 @@ HTTP method
 
 The AS2 messages should be sent using the `POST` HTTP request verb/method.
 
-The `HEAD` HTTP verb is provided as a way to validate the HTTP basic authentication credentials,
-without triggering any AS2 file transfer.
+The `HEAD` HTTP verb checks whether an AS2 request can authenticate without triggering a file transfer.
+It requires non-empty `AS2-From` and `AS2-To` headers; missing headers return `401 Unauthorized`.
+When the partner profile requires HTTP Basic authentication, the request must also provide valid credentials.
 
 
 HTTPS security
@@ -39,7 +39,7 @@ In this regard, the SFTPPlus AS2 server is configured just like any other HTTPS 
 The SFTPPlus HTTPS server allows transferring files over web browser, AS2, REST, WebDAV by using a shared HTTPS server.
 There is no need to set up separate HTTPS servers for each file transfer type.
 
-Mutual-TLS authentication is supported at the HTTPS level.
+HTTPS client certificates do not authenticate AS2 requests.
 
 Check the :doc:`dedicated HTTPS server </configuration-server/http-service>` documentation page, to learn more about how to configure the HTTPS security.
 
@@ -50,43 +50,47 @@ Configuration example
 ---------------------
 
 The SFTPPlus HTTPS server can be configured to receive files over AS2.
-This is done by configuring the AS2 URL fragment.
-This is an URL name that SFTPPlus will use to know that the received content should be handled as AS2 message.
+Select the `as2_local_profile` on the HTTP or HTTPS service, and configure the AS2 URL path on that profile.
+The URL path tells SFTPPlus to handle requests there as AS2 messages.
 
 Below is a configuration example.
 In the following sections of this page, we will discuss the details of each configuration part and AS2 operation like authentication, encryption, MDN, etc.
 
 The public AS2 site is available at the `https://example.tld/as2receive` URL,
-where the `as2receive` URL fragment is defined by the `as2_receive_name`
+where the `as2receive` URL path is defined by the `as2_receive_name`
 configuration option::
 
     [services/9ac4-1054-f0e4]
     name = HTTPS with AS2 File Transfer Service
     type = https
 
-    as2_organization = ACME Org
-    as2_receive_name = as2receive
-    as2_pending_path = /as2/pending
-    as2_receive_path = /as2/receive
-    as2_receive_private_certificate = as2-server-certificate-uuid
+    as2_local_profile = as2-local-profile-uuid
 
-    [accounts/4a48fbf4-d029]
-    name = johnd
-    home_folder_path = C:/Users/JohnD
-    ; One or more certificates used by the remote partner to sign the
-    ; received files.
-    as2_trusted_certificates = johnd-certificates-uuid
+    [profiles/as2-local-profile-uuid]
+    name = ACME local AS2 identity
+    type = as2-local
+    as2_identifier = ACME Org
+    as2_receive_name = as2receive
+    private_certificate = as2-server-certificate-uuid
+
+    [profiles/johnd-as2-partner]
+    name = John D AS2 partner
+    type = as2-partner
+    as2_identifier = johnd
+    receive_path = C:/AS2/JohnD/receive
+    trusted_certificates = johnd-certificates-uuid
     as2_require_http_authentication = no
 
-    [accounts/758185de-d029]
-    name = janer
-    home_folder_path = C:/Users/JaneR
+    [profiles/janer-as2-partner]
+    name = Jane R AS2 partner
+    type = as2-partner
+    as2_identifier = janer
+    receive_path = C:/AS2/JaneR/receive
+    incoming_username = jane-as2
+    trusted_certificates = janer-certificates-uuid
     as2_require_http_authentication = yes
+
     password = $6$rounds=80000$GE5tScXoFSfkMgBd$cDi7KLiu8X5gKkXC8d9FblkKG46p
-    as2_trusted_certificates = janer-certificates-uuid
-    default_permissions = allow-full-control
-    path_permissions =
-        *.exe, deny-full-control
 
     [vault-items/as2-server-certificate-uuid]
     type = private-certificate
@@ -105,7 +109,7 @@ configuration option::
 
     [vault-items/johnd-certificates-uuid]
     type = trusted-certificates
-    name = AS2 certificates for user John D
+    name = AS2 certificates for partner John D
     content = -----BEGIN CERTIFICATE-----
         MIICpTCCAg6gAwIBAgIIP8vt0MYYvNIwDQYJKoZIhvcNAQELBQAwRjELMAkGA1
         MORE CERTIFICATE CONTENT
@@ -119,7 +123,7 @@ configuration option::
 
     [vault-items/janer-certificates-uuid]
     type = trusted-certificates
-    name = AS2 certificates for user Jane R
+    name = AS2 certificates for partner Jane R
     content = -----BEGIN CERTIFICATE-----
         BAYTAkdCMQ8wDQYDVQQKEwZDaGV2YWgxFDASBgNVBAsTC0NoZXZhaCBUZXN0MRIw
         EAYDVQQDEwlsb2NhbGhvc3QwgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBAM6h
@@ -129,18 +133,17 @@ configuration option::
         4Rf/Qyi9HBdtrDf19OzBmBs7W7pO9LPo5/usHlyVAgMBAAGjZDBiMBMGA1UdJQQM
         -----END CERTIFICATE-----
 
-With the above configuration, files received via AS2 for account `johnd` are
-temporarily stored in `C:/Users/JohnD/as2/pending`.
-The signature of those files is checked against the list of certificates configured by the *trusted-certificates* vault item associated with the `johnd` account.
-Once the AS2 transfer is complete and the AS2 content is validated,
-the files are moved to `C:/Users/JohnD/as2/receive`.
+With the above configuration, files received with `AS2-From: johnd` are stored in `C:/AS2/JohnD/receive`.
+A file named `invoice.xml` is first written as `TMPCU-<unique-id>-invoice.xml.TMP` in that directory.
+SFTPPlus validates its signature against the certificates selected by the `johnd` partner profile before renaming the temporary file to `invoice.xml`.
 
-The files received by the `janer` account are temporarily stored in `C:/Users/JaneR/as2/pending` and then moved into `C:/Users/JaneR/as2/receive`.
-The connections for `janer` will need to be authenticated using an username and password via the *HTTP Basic* authentication method.
-Without a valid HTTP username and password, the AS2 messages are rejected.
-This behaviour is controlled by the `as2_require_http_authentication` configuration option.
+Files received with `AS2-From: janer` are stored in `C:/AS2/JaneR/receive` using the same temporary naming process.
+The partner must authenticate with the incoming HTTP Basic username `jane-as2` and its configured password.
+Without valid HTTP credentials, the AS2 messages are rejected.
+The `as2_require_http_authentication` option controls this requirement independently for each partner.
 
-At the same time, any file with a name ending in `.exe` uploaded by account `janer` is rejected.
+Both partners use the service's selected local profile.
+They can also receive files through any other HTTP or HTTPS service that has an enabled local AS2 profile.
 
 ..  note::
     Encrypted received messages should be encrypted using an RSA key.
@@ -148,15 +151,16 @@ At the same time, any file with a name ending in `.exe` uploaded by account `jan
     Contact us if you need to encrypt AS2 messages using DSA.
 
 When signed files are received,
-SFTPPlus will validate the configuration using the public certificate configured in the `as2_trusted_certificates` vault item in the *user account*.
+SFTPPlus validates their signatures using the trusted certificates selected by the partner profile.
+Messages from an unknown or disabled partner are rejected.
 
 When encrypted files are received,
-SFTPPlus will decrypt them using the private key defined via the `as2_receive_private_certificate` configuration option of the HTTP(S) *AS2 server*.
+SFTPPlus decrypts them using the private key selected by `private_certificate` on the service's `as2-local` profile.
 
 When signed message disposition notifications (MDN) are requested,
-SFTPPlus will sign them using the private key configured at `as2_receive_private_certificate`, defined by the *AS2 server*.
+SFTPPlus signs them using the same private key from the selected local profile.
 
-If `as2_receive_private_certificate` is empty,
+If `private_certificate` on the local profile is empty,
 SFTPPlus uses the server's default private certificate.
 If neither certificate is configured, encrypted messages and requests for signed MDNs are rejected with HTTP status `400` before the file is accepted.
 
@@ -170,60 +174,64 @@ and the MDN will contain a SHA-256 content MIC.
 AS2 message authentication
 --------------------------
 
-You add an AS2 partner by creating a normal SFTPPlus file transfer account,
-having the same account name as the AS2 partner ID.
+Create an `as2-partner` profile for each remote trading partner.
+The `AS2-From` HTTP header selects an enabled partner profile with a matching `as2_identifier` and a configured receive path.
+Outgoing-only profiles do not participate in incoming authentication.
+AS2 partners are independent of file transfer accounts.
+The service's authentication list, or the server's list when inherited, must include an active application authentication method.
+Without one, AS2 partners cannot authenticate, including partners configured to allow anonymous receiving.
+Other authentication method types are skipped for AS2 credentials.
+Partners inherit the default group's source IP rules, file permissions, file limits, virtual folders, and home folder creation settings.
+Settings from a former account or its other groups do not apply.
+Use the default group and the HTTP or HTTPS service's connection and security settings to restrict access.
 
-The default AS2 user authentication is done by checking the signature of the received files.
-This implies that the file needs to be fully received before validating the user identity.
+HTTP Basic authentication is required by default.
+Set `incoming_username` and a hashed `password` on the partner profile.
+The HTTP username can differ from the AS2 identifier.
+An empty `incoming_username` or `password` does not permit password authentication.
+Outgoing transfers use separate `outgoing_username` and `outgoing_password` settings.
+HTTPS client certificates do not authenticate AS2 requests.
 
-Non-authenticated AS2 messages are supported and the account name will match the value of the `AS2-From` HTTP header.
-You need to explicitly configure an account to not require HTTP authentication for AS2 messages.
-This is done using the `as2_require_http_authentication` account configuration option.
+To accept messages without HTTP authentication, set `as2_require_http_authentication` to `No` on the partner profile.
+The request still needs an `AS2-From` header identifying an enabled partner.
+Signed files are checked against that profile's trusted certificates after the complete message is received.
+Anyone who knows the partner identifier can attempt to send a message to an accessible AS2 service,
+so require HTTP authentication when possible.
 
-While the AS2 messages are received, the partial files,
-and the files that are not yet validated,
-are stored in the home path as configured for each user,
-in a sub-directory defined by the `as2_pending_path` configuration.
+For example, this profile accepts messages from `AS2 Trade aMjV9XxNTFO` without HTTP credentials::
 
-After the AS2 message is fully received and validated,
-the files from the AS2 messages are stored in the home path as configured for each user,
-in a sub-directory defined by the `as2_receive_path` configuration.
-
-Files received via AS2 will have to comply with the general security policy and permissions,
-similar to any other file transfer protocol.
-
-Below is an example in which the configuration will allow a partner with
-ID ``AS2 Trade aMjV9XxNTFO`` to send AS2 messages without HTTP authentication.
-It is highly recommend to restrict the source IP for this account,
-as without HTTP authentication anyone can send messages for this account,
-just by knowing the name of the trading partner::
-
-    [accounts/4a48fbf4-d029]
-        name = AS2 Trade aMjV9XxNTFO
-    home_folder_path = C:/Users/JohnD
+    [profiles/partner]
+    type = as2-partner
+    name = AS2 Trade profile
+    as2_identifier = AS2 Trade aMjV9XxNTFO
+    receive_path = C:/AS2/Trade/receive
+    trusted_certificates = trade-certificates-uuid
     as2_require_http_authentication = No
-    source_ip_filter = allow 24.12.231.0/24
-
-If you can deploy a configuration in which source IP filtering is enabled,
-we recommend to add a long and hard to guess value for your trading partner.
-This is why the above example uses the ``aMjV9XxNTFO`` value in the
-``AS2 Trade aMjV9XxNTFO`` partner name.
 
 
-Username and password or mutual TLS authentication
---------------------------------------------------
+File storage
+------------
 
-With the default method,
-anyone from the Internet with access to your HTTPS/AS2 server can push files over the AS2 protocol.
+Each partner profile defines an absolute operating system `receive_path`.
+The SFTPPlus service account must be able to write to that directory.
+This path does not use account home folders.
+Empty or relative paths prevent incoming AS2 authentication; outgoing transfers can still use the profile.
+The default group's `create_home_folder` setting controls whether SFTPPlus creates a missing receive directory.
+Its `home_folder_structure` setting controls creation of subdirectories.
 
-We recommend setting up the message exchange with your AS2 partner using username and password or username and TLS certificate credentials authentication.
+Incoming files are written in the receive directory using `TMPCU-<unique-id>-<filename>.TMP` temporary names.
+SFTPPlus publishes the final name only after the entire message has been received and validated.
+There is no separate pending directory.
+An existing destination file remains available until a successful transfer replaces it.
+Failed transfers remove their temporary files.
+Concurrent transfers to the same destination use separate temporary names and do not block one another.
+The last successful transfer replaces the destination file.
+If the server stops before cleanup, a temporary file can remain in the receive directory.
+A retry uses a new temporary name, so leftover files do not block it.
+Deleting leftover temporary files only frees disk space; it is not required before retrying.
 
-For HTTP authenticated requests,
-SFTPPlus uses the `username` found in the AS2 HTTP authentication
-request to recognize and authorize an AS2 partner.
-In this case,
-the `AS2-From` value found in an AS2 message is only informative,
-but it is required in all messages by the AS2 standard.
+The destination and every parent path component must not be symbolic links.
+A rejected transfer leaves any existing link and its target unchanged.
 
 
 File name
@@ -233,28 +241,18 @@ SFTPPlus will try to use the `Content-Disposition` HTTP header as the file name 
 
 If no `Content-Disposition` header is found in the AS2 request describing
 the name of the required file, SFTPPlus will store the received data using
-the name `as2-received-file.TIMESTAMP`, where TIMESTAMP is replaced with
-the date and time at which the file transfer was initiated.
+the default name `post-upload-{uuid}`, where `{uuid}` is replaced with a unique identifier.
 To use a different filename for this case,
-define the `as2_default_filename` configuration option.
+define the `post_default_filename` configuration option.
 
-The following variables (case-insensitive) are provided to generate the destination file name for the received AS2 messages:
-
-* `uuid`
-* `account.name`
-* `account.peer.host`
-* `account.peer.port`
-* `account.peer.protocol`
-* `account.uuid`
-
-.. include:: /configuration-events/timestamp.include.rst
+See the :ref:`file name placeholders <http-post-filename-placeholders>` for the variables available in `post_default_filename`.
 
 
 Async MDN delivery
 ------------------
 
-The delivery for asynchronous(ASYNC) MDN is retried 5 times,
-waiting 1 minutes for the first retry, then 2 minutes,
+Delivery of asynchronous (ASYNC) MDNs is retried 5 times,
+waiting 1 minute for the first retry, then 2 minutes,
 and waiting 1 minute more with each retry.
 
 The async MDN HTTPS request is made using the same TLS methods and
@@ -263,14 +261,14 @@ was received.
 
 When the remote partner is requesting an async MDN over HTTPS, the remote
 HTTPS connection is authenticated using the HTTPS SSL/TLS certificates
-configured for the associated account as part of the `as2_async_mdn_https_trusted_certificates` vault item *trusted-certificates*.
+configured on the partner profile as `as2_async_mdn_https_trusted_certificates`.
 
 Our recommendation is to set up file transfers with your AS2 partner using
-synchronous MDN. This simplify the network configuration and provides
+synchronous MDN. This simplifies the network configuration and provides
 improved security.
 
 Setting `as2_async_mdn_https_trusted_certificates` to an empty value disables async MDN support entirely.
-Setting it to `disabled` values allows async MDN but disables the security check of the remote peer's certificate.
+Setting it to `disabled` allows async MDN but disables the security check of the remote peer's certificate.
 
 Asynchronous MDN response delivery errors will emit a dedicated failure event.
 

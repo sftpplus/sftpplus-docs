@@ -1,7 +1,6 @@
 SharePoint Online Sites
 =======================
 
-..  contents:: :local:
 
 
 Introduction
@@ -40,40 +39,58 @@ url
     or it can be a sub-site like `url = https://sftpplus.sharepoint.com/sites/test-site`.
 
 
+authentication_method
+---------------------
+
+:Default value: `entra-id`
+:Optional: Yes
+:Values: * `entra-id`
+         * `workload-identity`
+:From version: 6.3.0
+:Description:
+    Select how SFTPPlus authenticates with Microsoft Graph and SharePoint Online.
+    Use `entra-id` with the configured client secret, directory ID, and application ID.
+    Use `workload-identity` with a projected service account token and the Azure identity environment variables.
+    See :ref:`Azure Workload Identity <azure-workload-identity>` for setup requirements.
+
+
 password
 --------
 
 :Default value: Empty
-:Optional: No
+:Optional: Yes
 :From version: 5.16.0
 :Values: * OAuth2 client secret
 :Description:
     This option specifies the OAuth2 client secret used to authenticate on the remote server.
     The client secret is created from the Entra ID portal, using the App Registration page.
+    Ignored when `authentication_method = workload-identity`.
 
 
 directory_id
 ------------
 
 :Default value: Empty
-:Optional: No
+:Optional: Yes
 :Values: * Text
 :From version: 5.16.0
 :Description:
     Directory (tenant) ID of the SFTPPlus inside the Entra ID.
     This value can be viewed after registering SFTPPlus in Entra ID via the `App registrations` page.
+    With workload identity, this value is ignored; the tenant ID comes from `AZURE_TENANT_ID`.
 
 
 application_id
 --------------
 
 :Default value: Empty
-:Optional: No
+:Optional: Yes
 :Values: * Text
 :From version: 5.16.0
 :Description:
     Application (client) ID of the SFTPPlus inside the Entra ID.
     This value is obtained after registering SFTPPlus in Entra ID via the `App registrations` page.
+    With workload identity, this value is ignored; the client ID comes from `AZURE_CLIENT_ID`.
 
 
 tls_trusted_certificates

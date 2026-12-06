@@ -1,7 +1,6 @@
 Install Validation and Troubleshooting
 ======================================
 
-..  contents:: :local:
 
 This page provides information which should help in identifying problems
 with starting or operating the server.

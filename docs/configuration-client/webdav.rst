@@ -1,7 +1,6 @@
 WebDAV / SharePoint On-Premise
 ==============================
 
-..  contents:: :local:
 
 
 Introduction

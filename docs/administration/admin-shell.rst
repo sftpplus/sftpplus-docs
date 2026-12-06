@@ -1,7 +1,6 @@
 Administration shell
 ====================
 
-..  contents:: :local:
 
 
 Introduction

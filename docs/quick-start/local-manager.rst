@@ -1,7 +1,6 @@
 Web Manager
 ===========
 
-..  contents:: :local:
 
 
 Introduction
@@ -15,10 +14,15 @@ The configuration options are detailed in the
 
 ----
 
-Below is a screenshot of the Web Manager authentication page, notice
-that it is only available over **HTTPS**:
+The Web Manager authentication page is shown below.
 
-..  image:: /static/operation/local-manager-login.png
+..  figure:: /static/operation/local-manager-login-light.png
+    :alt: Web Manager login page in the light theme.
+    :figclass: light-only
+
+..  figure:: /static/operation/local-manager-login-dark.png
+    :alt: Web Manager login page in the dark theme.
+    :figclass: dark-only
 
 The login page has controls for switching between light and dark themes.
 The selected theme is stored by the web browser and remains active after the browser is restarted.

@@ -53,17 +53,17 @@ and how to configure them.
 
         Learn how account authorization controls access after authentication.
 
-    .. grid-item-card:: :octicon:`shield-check` Path permissions
-        :link-type: doc
-        :link: ./path-permissions
-
-        Configure server-side file permissions, path rules, and group inheritance for all file transfer protocols.
-
     .. grid-item-card:: :octicon:`book` Accounts configuration
         :link-type: doc
         :link: ./accounts
 
         Learn about the differences between application accounts and operating system accounts and the configuration options available for each.
+
+    .. grid-item-card:: :octicon:`shield-check` Path permissions
+        :link-type: doc
+        :link: ./path-permissions
+
+        Configure server-side file permissions, path rules, and group inheritance for all file transfer protocols.
 
     .. grid-item-card:: :octicon:`book` Groups
         :link-type: doc
@@ -155,8 +155,8 @@ and how to configure them.
     source-ip-filter
     authentication
     authorization
-    path-permissions
     accounts
+    path-permissions
     groups
     password-update
     application

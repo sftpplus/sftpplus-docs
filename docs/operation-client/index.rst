@@ -31,6 +31,12 @@ The sub-sections below will guide you through the operation of each client-side 
         operation as well as client-side transfers ones. In this section you
         will learn about the HTTP/HTTPS client operations.
 
+    .. grid-item-card:: :octicon:`stack` HTTP(S) file downloads
+        :link-type: doc
+        :link: ./http-pull
+
+        Configure HTTP response downloads, local staging, source filtering, and existing-file policies.
+
     .. grid-item-card:: :octicon:`stack` Send files over AS2
         :link-type: doc
         :link: ./as2-send
@@ -79,6 +85,7 @@ The sub-sections below will guide you through the operation of each client-side 
     tls-client
     ftp
     http
+    http-pull
     as2-send
     azure-blob-files
     exchange-online

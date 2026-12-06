@@ -1,7 +1,6 @@
 Windows Installation
 ====================
 
-..  contents:: :local:
 
 
 Overview

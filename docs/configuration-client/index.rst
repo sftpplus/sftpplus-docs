@@ -73,11 +73,17 @@ client-side protocol, including examples and best practices.
         Learn how to configure the SharePoint Online client protocols for accessing SharePoint sites hosted in the Azure Cloud.
         For on-premise SharePoint sites, use the `webdav` location.
 
-    .. grid-item-card:: :octicon:`sliders` AS2
+    .. grid-item-card:: :octicon:`sliders` AS2 Profiles
+        :link-type: doc
+        :link: ./as2-profiles
+
+        Configure local AS2 identities and remote trading partners shared by locations.
+
+    .. grid-item-card:: :octicon:`sliders` AS2 Message Settings
         :link-type: doc
         :link: ./as2
 
-        Learn how to configure the AS2 client to send files to your AS2 trading partners.
+        Configure AS2 message settings and processing rules for sending files to your trading partners.
 
     .. grid-item-card:: :octicon:`sliders` Azure BLOB Service
         :link-type: doc
@@ -177,6 +183,7 @@ called ``Local file system``::
     ftps-explicit
     ftps-implicit
     http-pull
+    as2-profiles
     as2
     azure-blob
     azure-file
